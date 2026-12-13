@@ -124,7 +124,7 @@ dialog::backdrop{background:rgba(2,8,24,.78)}
   <p>عشان تطلع النتيجة صح، لازم:</p>
   <ul>
    <li><b>المقطع مصوّر بـ 60 إطاراً</b>الإعدادات ← الكاميرا ← تسجيل فيديو ← 1080p أو 4K بـ 60 fps. مقطع 30 إطاراً ما يستفيد.</li>
-   <li><b>المقطع الأصلي بدون تعديل</b>صيغة MP4 أو MOV، وما يكون مقصوصاً أو معدّلاً بعد التصوير.</li>
+   <li><b>التحويل آخر خطوة</b>خلّص كل تعديلاتك على المقطع أول (قص، فلاتر، صوت)، وإذا عدّلته في برنامج مثل CapCut صدّره بـ 60 إطاراً. بعدها حوّله هنا.</li>
    <li><b>بيظهر سلو موشن وبضعف المدة</b>بعد التحويل يطلع بطيئاً في الصور، وهذا طبيعي. لا تحاول تصلحه.</li>
    <li><b>ارفعه على تيك توك كما هو</b>من الألبوم مباشرة، بدون قص أو فلاتر أو أصوات تيك توك، وإلا يرجع بطيئاً.</li>
   </ul>
@@ -140,7 +140,9 @@ const msg=(t,k)=>{const m=$('msg');m.textContent=t;m.className='msg show '+k};
 const dlg=$('req');
 $('reqBtn').addEventListener('click',()=>dlg.showModal());
 $('reqOk').addEventListener('click',()=>dlg.close());
-dlg.showModal();
+let seen=false;try{seen=localStorage.getItem('balereon_req_seen')==='1'}catch(e){}
+if(!seen)dlg.showModal();
+dlg.addEventListener('close',()=>{try{localStorage.setItem('balereon_req_seen','1')}catch(e){}});
 
 let src=null,job=null;
 
