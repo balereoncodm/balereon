@@ -113,7 +113,6 @@ footer span{font-family:Sora,system-ui,sans-serif;font-weight:700;color:var(--bl
 {
 const $=id=>document.getElementById(id);
 const msg=(t,k)=>{const m=$('msg');m.textContent=t;m.className='msg show '+k};
-const CONT=new Set(['moov','trak','mdia','minf','stbl','edts']);
 let src=null,job=null;
 
 async function bytes(f,a,b){return new Uint8Array(await f.slice(a,b).arrayBuffer())}
@@ -144,13 +143,10 @@ function kids(d,o,e){
 const one=(d,b,t)=>kids(d,b.p,b.e).find(x=>x.t===t);
 
 const U32=4294967295;
-function dbl32(d,at){const x=d.getUint32(at)*2;if(x>U32)throw new Error('ovf');d.setUint32(at,x)}
-function dbl64(d,at){d.setBigUint64(at,d.getBigUint64(at)*2n)}
 function dur(d,at,v){return v?Number(d.getBigUint64(at)):d.getUint32(at)}
 
 function analyse(d,moov){
  if(one(d,moov,'mvex'))throw new Error('frag');
- const mv=one(d,moov,'mvhd');const mvv=d.getUint8(mv.p);
  const info={w:0,h:0,fps:0,sec:0,video:false};
  for(const tk of kids(d,moov.p,moov.e).filter(x=>x.t==='trak')){
   const md=one(d,tk,'mdia');const hd=one(d,md,'hdlr');const type=String.fromCharCode(...new Uint8Array(d.buffer,hd.p+8,4));
