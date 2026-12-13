@@ -29,7 +29,7 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:18px 0}
 .stat{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px}
 .stat span{display:block;font-size:13px;color:var(--mute)}
-.stat strong{font-size:22px;unicode-bidi:isolate;direction:ltr;display:block;text-align:end}
+.stat strong{font-size:clamp(17px,5vw,22px);unicode-bidi:isolate;direction:ltr;display:block;text-align:end;white-space:nowrap}
 .stat.hi{border-color:var(--neon);box-shadow:var(--glow)}
 .stat.hi strong{color:var(--neon)}
 button{font:inherit;font-weight:700;font-size:18px;min-height:56px;width:100%;border:0;border-radius:14px;background:linear-gradient(90deg,var(--blue),#00b8ff);color:#fff;cursor:pointer;box-shadow:0 0 18px rgba(0,184,255,.45)}
@@ -72,7 +72,7 @@ dialog::backdrop{background:rgba(0,2,8,.85)}
  <div class="wrap card">
   <label class="pick" id="pickL">
    <input type="file" id="file" accept="video/mp4,video/quicktime,.mp4,.mov">
-   <span id="pickT">اختر المقطع</span>
+   <span id="pickT" dir="auto">اختر المقطع</span>
    <small><bdi dir="ltr">MP4 / MOV · 60 fps</bdi></small>
   </label>
 
@@ -81,7 +81,7 @@ dialog::backdrop{background:rgba(0,2,8,.85)}
     <div class="stat"><span>الدقة</span><strong id="sRes">–</strong></div>
     <div class="stat"><span>الإطارات</span><strong id="sFps">–</strong></div>
     <div class="stat"><span>المدة</span><strong id="sDur">–</strong></div>
-    <div class="stat hi"><span>بعد التحويل</span><strong id="sOut">–</strong></div>
+    <div class="stat hi"><span>المدة بعد التحويل</span><strong id="sOut">–</strong></div>
    </div>
    <button id="go" type="button">حوّل واحفظ</button>
    <a id="dl" class="hidden dl" href="#">تنزيل الملف</a>
@@ -241,10 +241,10 @@ $('file').addEventListener('change',async e=>{
   const info=analyse(d,moov);
   const fb=boxes.find(b=>b.t==='ftyp');const ftyp=fb?fixFtyp(await bytes(f,fb.o,fb.o+fb.sz)):null;
   src={f,boxes,mb,buf,info,fb,ftyp};
-  $('sRes').textContent=info.w+' × '+info.h;
+  $('sRes').textContent=info.w+'×'+info.h;
   $('sFps').textContent=Math.round(info.fps);
   $('sDur').textContent=fmt(info.sec);
-  $('sOut').textContent=Math.round(info.fps/2)+' fps · '+fmt(info.sec*2);
+  $('sOut').textContent=fmt(info.sec*2);
   $('info').classList.remove('hidden');
   if(info.fps<50)msg('مقطعك '+Math.round(info.fps)+' fps. الفائدة تجي من مقطع 60 fps.','warn');
   else msg('جاهز.','ok');
@@ -262,13 +262,15 @@ $('go').addEventListener('click',async()=>{
    const type=ext==='.mov'?'video/quicktime':'video/mp4';
    job=new File(parts,m[1]+'_60fps'+ext,{type});
   }
+  showLink();
   if(navigator.canShare&&navigator.canShare({files:[job]})){
    try{await navigator.share({files:[job]});msg(DONE,'ok');return}
-   catch(e){if(e.name==='AbortError'){msg('ألغيت الحفظ. اضغط مرة ثانية أو استخدم رابط التنزيل.','warn');showLink();return}}
+   catch(e){if(e.name==='AbortError'){msg(HINT,'warn');return}}
   }
-  showLink();msg('اضغط "تنزيل الملف".','ok');
+  msg('اضغط "تنزيل الملف".','ok');
  }catch(err){msg(ERR[err.message]||'صار خطأ أثناء التحويل.','err')}
 });
+const HINT='ما طلع لك "حفظ الفيديو"؟ افتح الموقع في Safari نفسه، أو استخدم "تنزيل الملف".';
 const DONE='تم. احفظه في الصور وارفعه على تيك توك كما هو.';
 let url;
 function showLink(){
