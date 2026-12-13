@@ -4,67 +4,77 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Balereon · محوّل 60 إطار</title>
-<meta name="theme-color" content="#0a4bd6">
+<meta name="theme-color" content="#061433">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Sora:wght@700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
-:root{color-scheme:light;--blue:#0a4bd6;--blue2:#1f6bff;--sky:#e8f0ff;--line:#cfdcf7;--ink:#0b1b3a;--mute:#51607e;--white:#fff;--warn:#e89a00;--err:#d62f4b}
+:root{color-scheme:dark;--bg:#061433;--bg2:#0a1f4d;--card:#0e2a63;--line:#1f448f;--blue:#2f7bff;--blue2:#5b97ff;--ink:#f2f6ff;--mute:#a9bbe0;--warn:#ffb020;--err:#ff5a6e}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--sky);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
 .band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
 .wrap{max-width:860px;margin:0 auto}
-.hero{background:linear-gradient(160deg,var(--blue2),var(--blue) 70%);color:var(--white);padding-bottom:clamp(90px,12vw,130px)}
-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:clamp(24px,5vw,48px)}
-.brand{font:800 26px/1 Sora,system-ui,sans-serif;letter-spacing:.5px;direction:ltr;display:flex;align-items:center;gap:10px;color:var(--white);text-decoration:none}
-.mark{width:34px;height:34px;border-radius:10px;background:var(--white);display:grid;place-items:center}
-.mark i{width:0;height:0;border-block:8px solid transparent;border-left:13px solid var(--blue);margin-left:4px}
-.tag{font-size:14px;font-weight:600;background:rgba(255,255,255,.16);padding:6px 12px;border-radius:999px;white-space:nowrap}
+.hero{background:radial-gradient(120% 90% at 80% 0%,#123a8f 0%,var(--bg2) 45%,var(--bg) 100%);padding-bottom:clamp(90px,12vw,130px)}
+nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:clamp(24px,5vw,48px);flex-wrap:wrap}
+.brand{font:800 26px/1 Sora,system-ui,sans-serif;letter-spacing:.5px;direction:ltr;display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none}
+.mark{width:34px;height:34px;border-radius:10px;background:var(--blue);display:grid;place-items:center}
+.mark i{width:0;height:0;border-block:8px solid transparent;border-left:13px solid #fff;margin-left:4px}
+.req{font:inherit;font-size:14px;font-weight:600;min-height:40px;width:auto;padding:6px 14px;border-radius:999px;background:rgba(91,151,255,.16);color:var(--ink);border:1px solid var(--line)}
+.req:hover{background:rgba(91,151,255,.28)}
 h1{font-size:clamp(32px,6vw,50px);line-height:1.1;margin:0 0 12px}
-.hero p{margin:0 0 8px;color:#dbe6ff;max-width:60ch}
-h2{font-size:20px;margin:0 0 12px;color:var(--blue)}
+.hero p{margin:0 0 8px;color:var(--mute);max-width:60ch}
+h2{font-size:20px;margin:0 0 12px;color:var(--blue2)}
 p{margin:0 0 12px;color:var(--mute)}
 .strip{display:grid;gap:10px;margin:26px 0 8px}
 .row{display:flex;align-items:center;gap:10px}
-.row b{flex:none;width:7.5em;font-size:14px;color:#dbe6ff;font-weight:600}
+.row b{flex:none;width:7.5em;font-size:14px;color:var(--mute);font-weight:600}
 .frames{flex:none;height:34px;border-radius:6px;background:repeating-linear-gradient(to left,var(--c) 0 var(--w),transparent var(--w) calc(var(--w) + 4px))}
-.f1{--c:rgba(255,255,255,.55);--w:calc(25% - 4px);width:50%}
-.f2{--c:var(--white);--w:calc(25% - 4px);width:100%}
+.f1{--c:#3a5fa8;--w:calc(25% - 4px);width:50%}
+.f2{--c:var(--blue);--w:calc(25% - 4px);width:100%}
 .frames-box{flex:1;display:flex}
-.cap{font-size:13px;color:#dbe6ff}
+.cap{font-size:13px;color:var(--mute)}
 main{margin-top:calc(-1 * clamp(70px,10vw,110px))}
-.card{background:var(--white);border-radius:18px;padding:clamp(16px,3vw,28px);box-shadow:0 18px 40px rgba(10,75,214,.18)}
-label.pick{display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;min-height:130px;border:2px dashed var(--line);border-radius:14px;cursor:pointer;text-align:center;padding:16px;font-weight:700;font-size:18px;color:var(--blue);background:#f6f9ff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,28px);box-shadow:0 20px 50px rgba(0,0,0,.35)}
+label.pick{display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;min-height:130px;border:2px dashed var(--line);border-radius:14px;cursor:pointer;text-align:center;padding:16px;font-weight:700;font-size:18px;color:var(--ink);background:var(--bg2)}
 label.pick small{font-weight:400;font-size:14px;color:var(--mute)}
 label.pick:hover{border-color:var(--blue2)}
 input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:18px 0}
-.stat{background:var(--sky);border-radius:12px;padding:12px}
+.stat{background:var(--bg2);border-radius:12px;padding:12px}
 .stat span{display:block;font-size:13px;color:var(--mute)}
 .stat strong{font-size:22px;unicode-bidi:isolate;direction:ltr;display:block;text-align:end}
-.stat.hi{background:var(--blue);color:var(--white)}
-.stat.hi span{color:#dbe6ff}
-button{font:inherit;font-weight:700;font-size:18px;min-height:54px;width:100%;border:0;border-radius:14px;background:var(--blue);color:var(--white);cursor:pointer}
+.stat.hi{background:var(--blue)}
+.stat.hi span{color:#dce8ff}
+button{font:inherit;font-weight:700;font-size:18px;min-height:54px;width:100%;border:0;border-radius:14px;background:var(--blue);color:#fff;cursor:pointer}
 button:hover{background:var(--blue2)}
 button:focus-visible,label.pick:focus-within,a.dl:focus-visible{outline:3px solid var(--blue2);outline-offset:3px}
-.msg{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--sky);display:none}
+.msg{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--bg2);display:none}
 .msg.show{display:block}
 .msg.warn{border-inline-start:4px solid var(--warn)}
 .msg.err{border-inline-start:4px solid var(--err)}
 .msg.ok{border-inline-start:4px solid var(--blue)}
-a.dl{display:flex;align-items:center;justify-content:center;min-height:50px;margin-top:10px;border:2px solid var(--blue);border-radius:14px;color:var(--blue);font-weight:700;text-decoration:none;background:var(--white)}
+a.dl{display:flex;align-items:center;justify-content:center;min-height:50px;margin-top:10px;border:2px solid var(--blue);border-radius:14px;color:var(--ink);font-weight:700;text-decoration:none}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;padding:0;margin:0;list-style:none}
-.steps li{background:var(--white);border-radius:14px;padding:16px;color:var(--mute);border-top:4px solid var(--blue)}
+.steps li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;color:var(--mute);border-top:4px solid var(--blue)}
 .steps b{display:block;color:var(--ink);margin-bottom:4px}
 footer{text-align:center;padding:24px 16px 32px;color:var(--mute);font-size:14px}
-footer span{font-family:Sora,system-ui,sans-serif;font-weight:700;color:var(--blue)}
+footer span{font-family:Sora,system-ui,sans-serif;font-weight:700;color:var(--blue2)}
+dialog{width:min(520px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(2,8,24,.78)}
+.dlg{padding:22px}
+.dlg h2{display:flex;align-items:center;gap:10px;font-size:22px;color:var(--warn);margin-bottom:6px}
+.dlg h2 i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--warn);color:#061433;font-style:normal;font-weight:800;display:grid;place-items:center;font-size:18px}
+.dlg ul{margin:12px 0 18px;padding:0;list-style:none;display:grid;gap:10px}
+.dlg li{background:var(--bg2);border-radius:12px;padding:12px 14px;color:var(--mute)}
+.dlg li b{display:block;color:var(--ink)}
 .hidden{display:none}
+@media (prefers-reduced-motion:no-preference){dialog[open]{animation:pop .18s ease-out}@keyframes pop{from{opacity:0;transform:translateY(8px)}}}
 </style>
 </head>
 <body>
 <header class="band hero">
  <div class="wrap">
-  <nav><a class="brand" href="./"><span class="mark"><i></i></span>Balereon</a><span class="tag"><bdi dir="ltr">60 FPS</bdi> · بدون فقد جودة</span></nav>
+  <nav><a class="brand" href="./"><span class="mark"><i></i></span>Balereon</a><button class="req" id="reqBtn" type="button">المتطلبات</button></nav>
   <h1>محوّل 60 إطار</h1>
   <p>نفس الإطارات، لكن الملف يُكتب كأنه 30 إطاراً بضعف المدة. بدون إعادة ضغط، فتبقى جودتك الأصلية كاملة، وكل شيء يتم داخل جوالك بدون رفع لأي سيرفر.</p>
   <div class="strip" aria-hidden="true">
@@ -108,11 +118,30 @@ footer span{font-family:Sora,system-ui,sans-serif;font-weight:700;color:var(--bl
  </div>
 </section>
 <footer>© <span>Balereon</span></footer>
+<dialog id="req" aria-labelledby="reqT">
+ <div class="dlg">
+  <h2 id="reqT"><i>!</i>اقرأ قبل الاستخدام</h2>
+  <p>عشان تطلع النتيجة صح، لازم:</p>
+  <ul>
+   <li><b>المقطع مصوّر بـ 60 إطاراً</b>الإعدادات ← الكاميرا ← تسجيل فيديو ← 1080p أو 4K بـ 60 fps. مقطع 30 إطاراً ما يستفيد.</li>
+   <li><b>المقطع الأصلي بدون تعديل</b>صيغة MP4 أو MOV، وما يكون مقصوصاً أو معدّلاً بعد التصوير.</li>
+   <li><b>بيظهر سلو موشن وبضعف المدة</b>بعد التحويل يطلع بطيئاً في الصور، وهذا طبيعي. لا تحاول تصلحه.</li>
+   <li><b>ارفعه على تيك توك كما هو</b>من الألبوم مباشرة، بدون قص أو فلاتر أو أصوات تيك توك، وإلا يرجع بطيئاً.</li>
+  </ul>
+  <button id="reqOk" type="button">فهمت</button>
+ </div>
+</dialog>
+
 
 <script>
 {
 const $=id=>document.getElementById(id);
 const msg=(t,k)=>{const m=$('msg');m.textContent=t;m.className='msg show '+k};
+const dlg=$('req');
+$('reqBtn').addEventListener('click',()=>dlg.showModal());
+$('reqOk').addEventListener('click',()=>dlg.close());
+dlg.showModal();
+
 let src=null,job=null;
 
 async function bytes(f,a,b){return new Uint8Array(await f.slice(a,b).arrayBuffer())}
