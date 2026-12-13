@@ -4,68 +4,62 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Balereon · محوّل 60 إطار</title>
-<meta name="theme-color" content="#061433">
+<meta name="theme-color" content="#02040c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Sora:wght@700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
-:root{color-scheme:dark;--bg:#061433;--bg2:#0a1f4d;--card:#0e2a63;--line:#1f448f;--blue:#2f7bff;--blue2:#5b97ff;--ink:#f2f6ff;--mute:#a9bbe0;--warn:#ffb020;--err:#ff5a6e}
+:root{color-scheme:dark;--bg:#02040c;--bg2:#050b1f;--card:#071230;--line:#13306e;--neon:#00e1ff;--blue:#2a6cff;--ink:#eef6ff;--mute:#8fa6d4;--warn:#ffb020;--err:#ff4f6d;--glow:0 0 8px rgba(0,225,255,.55),0 0 24px rgba(0,225,255,.25)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
-.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
-.wrap{max-width:860px;margin:0 auto}
-.hero{background:radial-gradient(120% 90% at 80% 0%,#123a8f 0%,var(--bg2) 45%,var(--bg) 100%);padding-bottom:clamp(90px,12vw,130px)}
-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:clamp(24px,5vw,48px);flex-wrap:wrap}
-.brand{font:800 26px/1 Sora,system-ui,sans-serif;letter-spacing:.5px;direction:ltr;display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none}
-.mark{width:34px;height:34px;border-radius:10px;background:var(--blue);display:grid;place-items:center}
-.mark i{width:0;height:0;border-block:8px solid transparent;border-left:13px solid #fff;margin-left:4px}
-.req{font:inherit;font-size:14px;font-weight:600;min-height:40px;width:auto;padding:6px 14px;border-radius:999px;background:rgba(91,151,255,.16);color:var(--ink);border:1px solid var(--line)}
-.req:hover{background:rgba(91,151,255,.28)}
-h1{font-size:clamp(32px,6vw,50px);line-height:1.1;margin:0 0 12px}
-.hero p{margin:0 0 8px;color:var(--mute);max-width:60ch}
-h2{font-size:20px;margin:0 0 12px;color:var(--blue2)}
-p{margin:0 0 12px;color:var(--mute)}
-.strip{display:grid;gap:10px;margin:26px 0 8px}
+.band{padding-block:clamp(24px,4vw,48px);padding-inline:max(5vw,16px)}
+.wrap{max-width:760px;margin:0 auto}
+.hero{background:radial-gradient(90% 70% at 85% 0%,rgba(42,108,255,.28),transparent 60%),radial-gradient(70% 60% at 0% 30%,rgba(0,225,255,.12),transparent 60%),var(--bg);padding-bottom:clamp(90px,12vw,120px)}
+nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:clamp(28px,6vw,56px)}
+.brand{display:flex;align-items:center;gap:12px;direction:ltr;color:var(--ink);text-decoration:none;font:800 26px/1 Sora,system-ui,sans-serif;letter-spacing:.5px}
+.brand svg{flex:none;width:44px;height:44px;filter:drop-shadow(0 0 6px rgba(0,225,255,.7)) drop-shadow(0 0 16px rgba(42,108,255,.5))}
+.req{font:inherit;font-size:14px;font-weight:600;min-height:40px;width:auto;padding:6px 16px;border-radius:999px;background:transparent;color:var(--neon);border:1px solid var(--neon);box-shadow:var(--glow)}
+.req:hover{background:rgba(0,225,255,.1)}
+h1{font-size:clamp(34px,7vw,54px);line-height:1.08;margin:0 0 10px;text-shadow:0 0 18px rgba(42,108,255,.6)}
+h1 span{color:var(--neon);text-shadow:var(--glow)}
+.hero p{margin:0;color:var(--mute);font-size:17px}
+.strip{display:grid;gap:10px;margin:28px 0 0}
 .row{display:flex;align-items:center;gap:10px}
-.row b{flex:none;width:7.5em;font-size:14px;color:var(--mute);font-weight:600}
-.frames{flex:none;height:34px;border-radius:6px;background:repeating-linear-gradient(to left,var(--c) 0 var(--w),transparent var(--w) calc(var(--w) + 4px))}
-.f1{--c:#3a5fa8;--w:calc(25% - 4px);width:50%}
-.f2{--c:var(--blue);--w:calc(25% - 4px);width:100%}
+.row b{flex:none;width:5.5em;font-size:14px;color:var(--mute);font-weight:600;direction:ltr;text-align:right}
+.frames{flex:none;height:28px;border-radius:6px;background:repeating-linear-gradient(to left,var(--c) 0 var(--w),transparent var(--w) calc(var(--w) + 5px))}
+.f1{--c:#1b3c86;--w:calc(25% - 5px);width:50%}
+.f2{--c:var(--neon);--w:calc(25% - 5px);width:100%;filter:drop-shadow(0 0 6px rgba(0,225,255,.6))}
 .frames-box{flex:1;display:flex}
-.cap{font-size:13px;color:var(--mute)}
-main{margin-top:calc(-1 * clamp(70px,10vw,110px))}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,28px);box-shadow:0 20px 50px rgba(0,0,0,.35)}
-label.pick{display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;min-height:130px;border:2px dashed var(--line);border-radius:14px;cursor:pointer;text-align:center;padding:16px;font-weight:700;font-size:18px;color:var(--ink);background:var(--bg2)}
+main{margin-top:calc(-1 * clamp(70px,10vw,100px))}
+.card{background:linear-gradient(180deg,var(--card),var(--bg2));border:1px solid var(--line);border-radius:20px;padding:clamp(16px,3vw,28px);box-shadow:0 0 0 1px rgba(0,225,255,.06),0 0 40px rgba(42,108,255,.18)}
+label.pick{display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;min-height:140px;border:2px dashed #1d4fb8;border-radius:16px;cursor:pointer;text-align:center;padding:16px;font-weight:700;font-size:19px;color:var(--ink);background:rgba(5,11,31,.7);transition:border-color .2s,box-shadow .2s}
 label.pick small{font-weight:400;font-size:14px;color:var(--mute)}
-label.pick:hover{border-color:var(--blue2)}
+label.pick:hover{border-color:var(--neon);box-shadow:var(--glow)}
 input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:18px 0}
-.stat{background:var(--bg2);border-radius:12px;padding:12px}
+.stat{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px}
 .stat span{display:block;font-size:13px;color:var(--mute)}
 .stat strong{font-size:22px;unicode-bidi:isolate;direction:ltr;display:block;text-align:end}
-.stat.hi{background:var(--blue)}
-.stat.hi span{color:#dce8ff}
-button{font:inherit;font-weight:700;font-size:18px;min-height:54px;width:100%;border:0;border-radius:14px;background:var(--blue);color:#fff;cursor:pointer}
-button:hover{background:var(--blue2)}
-button:focus-visible,label.pick:focus-within,a.dl:focus-visible{outline:3px solid var(--blue2);outline-offset:3px}
+.stat.hi{border-color:var(--neon);box-shadow:var(--glow)}
+.stat.hi strong{color:var(--neon)}
+button{font:inherit;font-weight:700;font-size:18px;min-height:56px;width:100%;border:0;border-radius:14px;background:linear-gradient(90deg,var(--blue),#00b8ff);color:#fff;cursor:pointer;box-shadow:0 0 18px rgba(0,184,255,.45)}
+button:hover{box-shadow:0 0 28px rgba(0,225,255,.7)}
+button:focus-visible,label.pick:focus-within,a.dl:focus-visible{outline:3px solid var(--neon);outline-offset:3px}
 .msg{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--bg2);display:none}
 .msg.show{display:block}
 .msg.warn{border-inline-start:4px solid var(--warn)}
 .msg.err{border-inline-start:4px solid var(--err)}
-.msg.ok{border-inline-start:4px solid var(--blue)}
-a.dl{display:flex;align-items:center;justify-content:center;min-height:50px;margin-top:10px;border:2px solid var(--blue);border-radius:14px;color:var(--ink);font-weight:700;text-decoration:none}
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;padding:0;margin:0;list-style:none}
-.steps li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;color:var(--mute);border-top:4px solid var(--blue)}
-.steps b{display:block;color:var(--ink);margin-bottom:4px}
-footer{text-align:center;padding:24px 16px 32px;color:var(--mute);font-size:14px}
-footer span{font-family:Sora,system-ui,sans-serif;font-weight:700;color:var(--blue2)}
-dialog{width:min(520px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink)}
-dialog::backdrop{background:rgba(2,8,24,.78)}
+.msg.ok{border-inline-start:4px solid var(--neon)}
+a.dl{display:flex;align-items:center;justify-content:center;min-height:52px;margin-top:10px;border:1px solid var(--neon);border-radius:14px;color:var(--neon);font-weight:700;text-decoration:none;box-shadow:var(--glow)}
+footer{text-align:center;padding:40px 16px 32px;color:var(--mute);font-size:14px}
+footer span{font-family:Sora,system-ui,sans-serif;font-weight:700;color:var(--neon);text-shadow:var(--glow)}
+dialog{width:min(520px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:0;border:1px solid var(--neon);border-radius:20px;background:var(--card);color:var(--ink);box-shadow:var(--glow)}
+dialog::backdrop{background:rgba(0,2,8,.85)}
 .dlg{padding:22px}
-.dlg h2{display:flex;align-items:center;gap:10px;font-size:22px;color:var(--warn);margin-bottom:6px}
-.dlg h2 i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--warn);color:#061433;font-style:normal;font-weight:800;display:grid;place-items:center;font-size:18px}
-.dlg ul{margin:12px 0 18px;padding:0;list-style:none;display:grid;gap:10px}
-.dlg li{background:var(--bg2);border-radius:12px;padding:12px 14px;color:var(--mute)}
+.dlg h2{display:flex;align-items:center;gap:10px;font-size:22px;color:var(--warn);margin:0 0 14px}
+.dlg h2 i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--warn);color:var(--bg);font-style:normal;font-weight:800;display:grid;place-items:center;font-size:18px;box-shadow:0 0 12px rgba(255,176,32,.6)}
+.dlg ul{margin:0 0 18px;padding:0;list-style:none;display:grid;gap:10px}
+.dlg li{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--mute)}
 .dlg li b{display:block;color:var(--ink)}
 .hidden{display:none}
 @media (prefers-reduced-motion:no-preference){dialog[open]{animation:pop .18s ease-out}@keyframes pop{from{opacity:0;transform:translateY(8px)}}}
@@ -74,14 +68,24 @@ dialog::backdrop{background:rgba(2,8,24,.78)}
 <body>
 <header class="band hero">
  <div class="wrap">
-  <nav><a class="brand" href="./"><span class="mark"><i></i></span>Balereon</a><button class="req" id="reqBtn" type="button">المتطلبات</button></nav>
-  <h1>محوّل 60 إطار</h1>
-  <p>نفس الإطارات، لكن الملف يُكتب كأنه 30 إطاراً بضعف المدة. بدون إعادة ضغط، فتبقى جودتك الأصلية كاملة، وكل شيء يتم داخل جوالك بدون رفع لأي سيرفر.</p>
+  <nav>
+   <a class="brand" href="./" aria-label="Balereon">
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+     <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00e1ff"/><stop offset="1" stop-color="#2a6cff"/></linearGradient></defs>
+     <rect x="3" y="3" width="42" height="42" rx="12" fill="#050b1f" stroke="url(#lg)" stroke-width="2.5"/>
+     <path d="M17 12v24h11a6.25 6.25 0 0 0 0-12.5H17M17 23.5h9.5a5.75 5.75 0 0 0 0-11.5H17" fill="none" stroke="url(#lg)" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+     <circle cx="36" cy="12" r="2.2" fill="#00e1ff"/>
+    </svg>
+    Balereon
+   </a>
+   <button class="req" id="reqBtn" type="button">المتطلبات</button>
+  </nav>
+  <h1>محوّل <span>60</span> إطار</h1>
+  <p>بدون فقد جودة، وكل شيء على جوالك.</p>
   <div class="strip" aria-hidden="true">
-   <div class="row"><b>الأصلي · 60</b><div class="frames-box"><div class="frames f1"></div></div></div>
-   <div class="row"><b>المحوّل · 30</b><div class="frames-box"><div class="frames f2"></div></div></div>
+   <div class="row"><b>60 fps</b><div class="frames-box"><div class="frames f1"></div></div></div>
+   <div class="row"><b>30 fps ×2</b><div class="frames-box"><div class="frames f2"></div></div></div>
   </div>
-  <div class="cap">نفس عدد الإطارات، ممدودة على ضعف الوقت. على الجوال يظهر سلو موشن، وهذا طبيعي.</div>
  </div>
 </header>
 
@@ -89,49 +93,36 @@ dialog::backdrop{background:rgba(2,8,24,.78)}
  <div class="wrap card">
   <label class="pick" id="pickL">
    <input type="file" id="file" accept="video/mp4,video/quicktime,.mp4,.mov">
-   <span id="pickT">اختر المقطع الأصلي</span>
-   <small>MP4 أو MOV · مصوّر بـ 60 إطاراً</small>
+   <span id="pickT">اختر المقطع</span>
+   <small><bdi dir="ltr">MP4 / MOV · 60 fps</bdi></small>
   </label>
 
   <div id="info" class="hidden">
    <div class="stats">
     <div class="stat"><span>الدقة</span><strong id="sRes">–</strong></div>
-    <div class="stat"><span>الإطارات في الثانية</span><strong id="sFps">–</strong></div>
+    <div class="stat"><span>الإطارات</span><strong id="sFps">–</strong></div>
     <div class="stat"><span>المدة</span><strong id="sDur">–</strong></div>
     <div class="stat hi"><span>بعد التحويل</span><strong id="sOut">–</strong></div>
    </div>
-   <button id="go" type="button">حوّل واحفظ المقطع</button>
+   <button id="go" type="button">حوّل واحفظ</button>
    <a id="dl" class="hidden dl" href="#">تنزيل الملف</a>
   </div>
   <div class="msg" id="msg" role="status"></div>
  </div>
 </main>
-
-<section class="band">
- <div class="wrap">
-  <h2>طريقة الاستخدام</h2>
-  <ol class="steps">
-   <li><b>صوّر بـ 60 إطاراً</b>الإعدادات ← الكاميرا ← تسجيل فيديو ← 1080p أو 4K بـ 60 fps. التحويل ما يفيد مقطعاً مصوّراً بـ 30.</li>
-   <li><b>اختر المقطع وحوّله</b>اضغط "حوّل واحفظ المقطع"، ثم اختر حفظ الفيديو.</li>
-   <li><b>ارفعه على تيك توك كما هو</b>بدون قص أو تعديل داخل أي محرر، وتأكد قبل النشر إن المدة رجعت طبيعية والصوت متزامن.</li>
-  </ol>
- </div>
-</section>
 <footer>© <span>Balereon</span></footer>
 <dialog id="req" aria-labelledby="reqT">
  <div class="dlg">
   <h2 id="reqT"><i>!</i>اقرأ قبل الاستخدام</h2>
-  <p>عشان تطلع النتيجة صح، لازم:</p>
   <ul>
-   <li><b>المقطع مصوّر بـ 60 إطاراً</b>الإعدادات ← الكاميرا ← تسجيل فيديو ← 1080p أو 4K بـ 60 fps. مقطع 30 إطاراً ما يستفيد.</li>
-   <li><b>التحويل آخر خطوة</b>خلّص كل تعديلاتك على المقطع أول (قص، فلاتر، صوت)، وإذا عدّلته في برنامج مثل CapCut صدّره بـ 60 إطاراً. بعدها حوّله هنا.</li>
-   <li><b>بيظهر سلو موشن وبضعف المدة</b>بعد التحويل يطلع بطيئاً في الصور، وهذا طبيعي. لا تحاول تصلحه.</li>
-   <li><b>ارفعه على تيك توك كما هو</b>من الألبوم مباشرة، بدون قص أو فلاتر أو أصوات تيك توك، وإلا يرجع بطيئاً.</li>
+   <li><b>المقطع مصوّر بـ 60 إطاراً</b>الإعدادات ← الكاميرا ← تسجيل فيديو ← <bdi dir="ltr">60 fps</bdi>.</li>
+   <li><b>التحويل آخر خطوة</b>خلّص تعديلاتك أول (قص، فلاتر، صوت)، وصدّر المقطع بـ 60 إطاراً، بعدها حوّله هنا.</li>
+   <li><b>بيظهر سلو موشن في الصور</b>وبضعف المدة. هذا طبيعي.</li>
+   <li><b>ارفعه على تيك توك كما هو</b>من الألبوم مباشرة، بدون أي تعديل داخل تيك توك.</li>
   </ul>
   <button id="reqOk" type="button">فهمت</button>
  </div>
 </dialog>
-
 
 <script>
 {
@@ -263,7 +254,7 @@ const ERR={frag:'هذا المقطع بصيغة مجزّأة، والأداة م
 $('file').addEventListener('change',async e=>{
  const f=e.target.files[0];job=null;$('dl').classList.add('hidden');$('info').classList.add('hidden');
  if(!f)return;
- $('pickT').textContent=f.name;msg('أقرأ معلومات المقطع…','ok');
+ $('pickT').textContent=f.name;msg('أقرأ المقطع…','ok');
  try{
   const boxes=await topBoxes(f);const mb=boxes.find(b=>b.t==='moov');
   if(!mb)throw new Error('bad');
@@ -277,8 +268,8 @@ $('file').addEventListener('change',async e=>{
   $('sDur').textContent=fmt(info.sec);
   $('sOut').textContent=Math.round(info.fps/2)+' fps · '+fmt(info.sec*2);
   $('info').classList.remove('hidden');
-  if(info.fps<50)msg('مقطعك '+Math.round(info.fps)+' إطاراً في الثانية. التحويل بيشتغل، لكن الفائدة تجي من مقطع مصوّر بـ 60 إطاراً.','warn');
-  else msg('جاهز. اضغط الزر للتحويل والحفظ.','ok');
+  if(info.fps<50)msg('مقطعك '+Math.round(info.fps)+' fps. الفائدة تجي من مقطع 60 fps.','warn');
+  else msg('جاهز.','ok');
  }catch(err){src=null;msg(ERR[err.message]||'ما قدرت أقرأ هذا الملف. تأكد إنه فيديو MP4 أو MOV.','err')}
 });
 
@@ -295,12 +286,12 @@ $('go').addEventListener('click',async()=>{
   }
   if(navigator.canShare&&navigator.canShare({files:[job]})){
    try{await navigator.share({files:[job]});msg(DONE,'ok');return}
-   catch(e){if(e.name==='AbortError'){msg('ألغيت الحفظ. تقدر تضغط الزر مرة ثانية، أو تستخدم رابط التنزيل تحت.','warn');showLink();return}}
+   catch(e){if(e.name==='AbortError'){msg('ألغيت الحفظ. اضغط مرة ثانية أو استخدم رابط التنزيل.','warn');showLink();return}}
   }
-  showLink();msg('اضغط "تنزيل الملف" لحفظ المقطع.','ok');
+  showLink();msg('اضغط "تنزيل الملف".','ok');
  }catch(err){msg(ERR[err.message]||'صار خطأ أثناء التحويل.','err')}
 });
-const DONE='تم. احفظ الفيديو في الصور، وارفعه على تيك توك كما هو. على جوالك بيظهر سلو موشن وبضعف المدة، وهذا طبيعي.';
+const DONE='تم. احفظه في الصور وارفعه على تيك توك كما هو.';
 let url;
 function showLink(){
  if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(job);
