@@ -166,32 +166,68 @@ function analyse(d,moov){
  return info;
 }
 
+function mul32(d,at,k){const x=d.getUint32(at)*k;if(x>U32)throw new Error('ovf');d.setUint32(at,x)}
+function mulS32(d,at,k){const x=d.getInt32(at)*k;if(Math.abs(x)>2147483647)throw new Error('ovf');d.setInt32(at,x)}
+/* Rewrites the timing the way "ffmpeg -itsscale 2 -c copy" does (what SR3H uses):
+   every sample lasts twice as long, small video timescales are doubled until >= 10000,
+   the movie timescale becomes 1000, tracks are flagged enabled+in-movie, and only the
+   first video and first audio track are kept (others become 'free' space). */
 function transform(d,moov){
  const mv=one(d,moov,'mvhd');const mvv=d.getUint8(mv.p);
- mvv?dbl64(d,mv.p+24):dbl32(d,mv.p+16);
+ const oldMts=d.getUint32(mv.p+(mvv?20:12));
+ let movieMs=0,seenV=false,seenA=false;
  for(const tk of kids(d,moov.p,moov.e).filter(x=>x.t==='trak')){
-  const th=one(d,tk,'tkhd'),tv=d.getUint8(th.p);
-  tv?dbl64(d,th.p+28):dbl32(d,th.p+20);
-  const ed=one(d,tk,'edts');const el=ed&&one(d,ed,'elst');
-  if(el){
-   const v=d.getUint8(el.p),n=d.getUint32(el.p+4);let o=el.p+8;
-   for(let i=0;i<n;i++){
-    if(v){dbl64(d,o);const mt=d.getBigInt64(o+8);if(mt>=0n)d.setBigInt64(o+8,mt*2n);o+=20}
-    else{dbl32(d,o);const mt=d.getInt32(o+4);if(mt>=0){if(mt*2>2147483647)throw new Error('ovf');d.setInt32(o+4,mt*2)}o+=12}
-   }
-  }
-  const md=one(d,tk,'mdia');const mh=one(d,md,'mdhd'),v=d.getUint8(mh.p);
-  v?dbl64(d,mh.p+24):dbl32(d,mh.p+16);
+  const md=one(d,tk,'mdia');const hd=one(d,md,'hdlr');
+  const type=String.fromCharCode(...new Uint8Array(d.buffer,hd.p+8,4));
+  const keep=(type==='vide'&&!seenV)||(type==='soun'&&!seenA);
+  if(!keep){new Uint8Array(d.buffer).set([102,114,101,101],tk.o+4);continue}
+  if(type==='vide')seenV=true;else seenA=true;
+  const mh=one(d,md,'mdhd'),v=d.getUint8(mh.p);
+  const tsAt=mh.p+(v?20:12),ts=d.getUint32(tsAt);
+  let k=1;if(type==='vide')while(ts*k<10000)k*=2;
+  const f=2*k;
+  d.setUint32(tsAt,ts*k);
+  let mdur;
+  if(v){const x=d.getBigUint64(mh.p+24)*BigInt(f);d.setBigUint64(mh.p+24,x);mdur=Number(x)}
+  else{mul32(d,mh.p+16,f);mdur=d.getUint32(mh.p+16)}
   const st=one(d,one(d,md,'minf'),'stbl');
   const stts=one(d,st,'stts');
-  if(stts){const n=d.getUint32(stts.p+4);for(let i=0;i<n;i++)dbl32(d,stts.p+12+i*8)}
+  if(stts){const n=d.getUint32(stts.p+4);for(let i=0;i<n;i++)mul32(d,stts.p+12+i*8,f)}
   const ctts=one(d,st,'ctts');
   if(ctts){const cv=d.getUint8(ctts.p),n=d.getUint32(ctts.p+4);
-   for(let i=0;i<n;i++){const at=ctts.p+12+i*8;
-    if(cv){const x=d.getInt32(at)*2;if(Math.abs(x)>2147483647)throw new Error('ovf');d.setInt32(at,x)}else dbl32(d,at)}}
-  if(one(d,st,'cslg')){/* composition shift box: rare; scale its 5 fields */const c=one(d,st,'cslg'),cv=d.getUint8(c.p);
-   for(let i=0;i<5;i++){if(cv)d.setBigInt64(c.p+4+i*8,d.getBigInt64(c.p+4+i*8)*2n);else d.setInt32(c.p+4+i*4,d.getInt32(c.p+4+i*4)*2)}}
+   for(let i=0;i<n;i++){const at=ctts.p+12+i*8;cv?mulS32(d,at,f):mul32(d,at,f)}}
+  const cs=one(d,st,'cslg');
+  if(cs){const cv=d.getUint8(cs.p);for(let i=0;i<5;i++){if(cv)d.setBigInt64(cs.p+4+i*8,d.getBigInt64(cs.p+4+i*8)*BigInt(f));else mulS32(d,cs.p+4+i*4,f)}}
+  let tms=Math.round(mdur/(ts*k)*1000);
+  const ed=one(d,tk,'edts');const el=ed&&one(d,ed,'elst');
+  if(el){
+   const ev=d.getUint8(el.p),n=d.getUint32(el.p+4);let o=el.p+8,sum=0;
+   for(let i=0;i<n;i++){
+    if(ev){const ms=Math.round(Number(d.getBigUint64(o))/oldMts*2000);d.setBigUint64(o,BigInt(ms));sum+=ms;
+     const mt=d.getBigInt64(o+8);if(mt>=0n)d.setBigInt64(o+8,mt*BigInt(f));o+=20}
+    else{const ms=Math.round(d.getUint32(o)/oldMts*2000);d.setUint32(o,ms);sum+=ms;
+     const mt=d.getInt32(o+4);if(mt>=0)mulS32(d,o+4,f);o+=12}
+   }
+   if(sum>0)tms=sum;
+  }
+  const th=one(d,tk,'tkhd'),tv=d.getUint8(th.p);
+  d.setUint8(th.p+3,d.getUint8(th.p+3)|3);
+  if(tv)d.setBigUint64(th.p+28,BigInt(tms));else d.setUint32(th.p+20,tms);
+  movieMs=Math.max(movieMs,tms);
  }
+ if(!seenV)throw new Error('novideo');
+ d.setUint32(mv.p+(mvv?20:12),1000);
+ if(mvv)d.setBigUint64(mv.p+24,BigInt(movieMs));else d.setUint32(mv.p+16,movieMs);
+}
+/* ffmpeg writes an ISO brand; only rewrite MP4-style brands, never QuickTime ('qt  ') */
+function fixFtyp(u){
+ const t=String.fromCharCode(...u.subarray(8,12));
+ if(t==='qt  '||u.length<24)return u;
+ const o=u.slice(),d=new DataView(o.buffer);
+ const br=['isom','iso2','avc1','mp41'];
+ o.set([105,115,111,109],8);d.setUint32(12,512);
+ for(let i=16,j=0;i+4<=o.length;i+=4,j++){const b=br[Math.min(j,br.length-1)];o.set(Array.from(b,c=>c.charCodeAt(0)),i)}
+ return o;
 }
 
 const fmt=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
@@ -207,7 +243,8 @@ $('file').addEventListener('change',async e=>{
   const buf=(await bytes(f,mb.o,mb.o+mb.sz)).buffer;const d=new DataView(buf);
   const moov={t:'moov',o:0,p:mb.hd,e:mb.sz};
   const info=analyse(d,moov);
-  src={f,boxes,mb,buf,info};
+  const fb=boxes.find(b=>b.t==='ftyp');const ftyp=fb?fixFtyp(await bytes(f,fb.o,fb.o+fb.sz)):null;
+  src={f,boxes,mb,buf,info,fb,ftyp};
   $('sRes').textContent=info.w+' × '+info.h;
   $('sFps').textContent=Math.round(info.fps);
   $('sDur').textContent=fmt(info.sec);
@@ -224,7 +261,7 @@ $('go').addEventListener('click',async()=>{
   if(!job){
    const buf=src.buf.slice(0),d=new DataView(buf);
    transform(d,{t:'moov',o:0,p:src.mb.hd,e:src.mb.sz});
-   const parts=src.boxes.map(b=>b===src.mb?new Uint8Array(buf):src.f.slice(b.o,b.o+b.sz));
+   const parts=src.boxes.map(b=>b===src.mb?new Uint8Array(buf):b===src.fb&&src.ftyp?src.ftyp:src.f.slice(b.o,b.o+b.sz));
    const m=src.f.name.match(/^(.*?)(\.[^.]+)?$/);const ext=(m[2]||'.mp4').toLowerCase()==='.mov'?'.mov':'.mp4';
    const type=ext==='.mov'?'video/quicktime':'video/mp4';
    job=new File(parts,m[1]+'_60fps'+ext,{type});
