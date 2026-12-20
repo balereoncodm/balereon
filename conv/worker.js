@@ -67,11 +67,23 @@ function assemble(file) {
     var from = Math.max(a, payEnd);
     tail.set(w[1].subarray(from - a), from - payEnd);
   }
+  // bytes the muxer wrote itself inside mdat (kept only from the trailer on)
+  function written(a, b) {
+    var r = new Uint8Array(b - a), got = new Uint8Array(b - a);
+    for (var q = 0; q < job.writes.length; q++) {
+      var ww = job.writes[q], s0 = ww[0], s1 = ww[0] + ww[1].length;
+      var x = Math.max(a, s0), y = Math.min(b, s1);
+      if (x < y) { r.set(ww[1].subarray(x - s0, y - s0), x - a); got.fill(1, x - a, y - a); }
+    }
+    for (var z = 0; z < got.length; z++) if (!got[z]) throw new Error('gap');
+    return r;
+  }
   // sample offsets per output track from moov
   var tracks = parseMoov(tail, payEnd);
   var list = [];
   for (var k = 0; k < tracks.length; k++) {
-    var src = job.pkts[k] || [], tr = tracks[k];
+    var src = job.pkts[k], tr = tracks[k];
+    if (!src) continue; // track made by the muxer itself (e.g. timecode): its bytes are in the writes
     if (tr.length * 2 !== src.length) throw new Error('count ' + k);
     for (i = 0; i < tr.length; i++) {
       if (tr[i][1] !== src[2 * i + 1]) throw new Error('size ' + k + ':' + i);
@@ -82,12 +94,14 @@ function assemble(file) {
   var parts = [head.subarray(0, payStart)], pos = payStart, runS = -1, runE = -1;
   for (i = 0; i < list.length; i++) {
     var o = list[i];
-    if (o[0] !== pos) throw new Error('gap');
+    if (o[0] < pos) throw new Error('overlap');
+    if (o[0] > pos) { if (runS >= 0) parts.push(file.slice(runS, runE)); runS = runE = -1; parts.push(written(pos, o[0])); pos = o[0]; }
     if (o[1] === runE) runE += o[2];
     else { if (runS >= 0) parts.push(file.slice(runS, runE)); runS = o[1]; runE = o[1] + o[2]; }
     pos += o[2];
   }
   if (runS >= 0) parts.push(file.slice(runS, runE));
+  if (pos < payEnd) { parts.push(written(pos, payEnd)); pos = payEnd; }
   if (pos !== payEnd) throw new Error('length');
   parts.push(tail);
   return new Blob(parts, { type: 'video/mp4' });

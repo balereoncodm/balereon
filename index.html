@@ -88,7 +88,7 @@ dialog::backdrop{background:rgba(0,2,8,.85)}
   <div class="msg" id="msg" role="status"></div>
  </div>
 </main>
-<footer>© <span>Balereon</span> · <bdi dir="ltr">v9</bdi></footer>
+<footer>© <span>Balereon</span> · <bdi dir="ltr">v10</bdi></footer>
 <dialog id="req" aria-labelledby="reqT">
  <div class="dlg">
   <h2 id="reqT"><i>!</i>اقرأ قبل الاستخدام</h2>
@@ -145,7 +145,6 @@ const one=(d,b,t)=>kids(d,b.p,b.e).find(x=>x.t===t);
 function dur(d,at,v){return v?Number(d.getBigUint64(at)):d.getUint32(at)}
 
 function analyse(d,moov){
- if(one(d,moov,'mvex'))throw new Error('frag');
  const info={w:0,h:0,fps:0,sec:0,video:false};
  for(const tk of kids(d,moov.p,moov.e).filter(x=>x.t==='trak')){
   const md=one(d,tk,'mdia');const hd=one(d,md,'hdlr');const type=String.fromCharCode(...new Uint8Array(d.buffer,hd.p+8,4));
@@ -155,17 +154,17 @@ function analyse(d,moov){
   const stsz=one(d,one(d,one(d,md,'minf'),'stbl'),'stsz');const n=d.getUint32(stsz.p+8);
   const th=one(d,tk,'tkhd');
   info.w=Math.round(d.getUint32(th.e-8)/65536);info.h=Math.round(d.getUint32(th.e-4)/65536);
-  info.sec=du/ts;info.fps=n/info.sec;info.video=true;
+  info.sec=ts?du/ts:0;info.fps=info.sec&&n?n/info.sec:0;info.video=true;
  }
  if(!info.video)throw new Error('novideo');
  return info;
 }
 
 const fmt=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-const ERR={frag:'هذا المقطع بصيغة مجزّأة، والأداة ما تدعمها. جرّب المقطع الأصلي من الكاميرا.',novideo:'ما لقيت فيديو داخل هذا الملف.',bad:'الملف تالف أو ليس فيديو MP4/MOV.'};
+const ERR={novideo:'ما لقيت فيديو داخل هذا الملف.',bad:'الملف تالف أو ليس فيديو MP4/MOV.'};
 
 let wk=null;
-const newWorker=()=>{if(wk)wk.terminate();wk=new Worker('conv/worker.js?v=9');return wk};
+const newWorker=()=>{if(wk)wk.terminate();wk=new Worker('conv/worker.js?v=10');return wk};
 newWorker();
 
 $('file').addEventListener('change',async e=>{
@@ -181,9 +180,9 @@ $('file').addEventListener('change',async e=>{
  }catch(err){msg(ERR[err.message]||'ما قدرت أقرأ هذا الملف. تأكد إنه فيديو MP4 أو MOV.','err');return}
  src={f,info};
  $('sRes').textContent=info.w+'×'+info.h;
- $('sFps').textContent=Math.round(info.fps);
- $('sDur').textContent=fmt(info.sec);
- $('sOut').textContent=fmt(info.sec*2);
+ $('sFps').textContent=info.fps?Math.round(info.fps):'–';
+ $('sDur').textContent=info.sec?fmt(info.sec):'–';
+ $('sOut').textContent=info.sec?fmt(info.sec*2):'–';
  $('info').classList.remove('hidden');
  $('go').disabled=true;
  msg('أجهّز المقطع… 0%','ok');
@@ -196,7 +195,7 @@ $('file').addEventListener('change',async e=>{
   const name=f.name.replace(/\.[^.]+$/,'')+'_60fps.mp4';
   job=new File([r.blob],name,{type:'video/mp4'});
   $('go').disabled=false;
-  if(info.fps<50)msg('مقطعك '+Math.round(info.fps)+' fps. الفائدة تجي من مقطع 60 fps.','warn');
+  if(info.fps&&info.fps<50)msg('مقطعك '+Math.round(info.fps)+' fps. الفائدة تجي من مقطع 60 fps.','warn');
   else msg('جاهز.','ok');
  };
  w.onerror=()=>{if(src===me)msg('صار خطأ أثناء التحويل. حدّث الصفحة وجرّب مرة ثانية.','err')};
