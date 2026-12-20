@@ -61,7 +61,7 @@ const fmt=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(
 const ERR={novideo:'ما لقيت فيديو داخل هذا الملف.',bad:'الملف تالف أو ليس فيديو MP4/MOV.'};
 
 let wk=null,busy=false;
-const newWorker=()=>{if(wk)wk.terminate();wk=new Worker('conv/worker.js?v=14');busy=false;return wk};
+const newWorker=()=>{if(wk)wk.terminate();wk=new Worker('conv/worker.js?v=15');busy=false;return wk};
 newWorker();
 
 $('file').addEventListener('click',e=>{e.target.value=''});
@@ -83,18 +83,18 @@ $('file').addEventListener('change',async e=>{
  $('sOut').textContent=info.sec?fmt(info.sec*2):'–';
  $('info').classList.remove('hidden');
  $('go').disabled=true;
- msg('أجهّز المقطع… 0%','ok');
+ msg('أجهّز المقطع… \u20660%\u2069','ok');
  const me=src,w=busy?newWorker():wk;busy=true;
  w.onmessage=ev=>{
   if(src!==me)return;
   const r=ev.data;
-  if(r.progress!==undefined){msg('أجهّز المقطع… '+Math.round(r.progress*100)+'%','ok');return}
+  if(r.progress!==undefined){msg('أجهّز المقطع… \u2066'+Math.round(r.progress*100)+'%\u2069','ok');return}
   busy=false;
   if(r.error){newWorker();msg('ما قدرت أحوّل هذا المقطع. جرّب المقطع الأصلي من الكاميرا.','err');return}
   const name=f.name.replace(/\.[^.]+$/,'')+'_60fps.mp4';
   job=new File([r.blob],name,{type:'video/mp4'});
   $('go').disabled=false;
-  if(info.fps&&info.fps<50)msg('مقطعك '+Math.round(info.fps)+' fps. الفائدة تجي من مقطع 60 fps.','warn');
+  if(info.fps&&info.fps<50)msg('مقطعك '+Math.round(info.fps)+' إطار. الفائدة تجي من مقطع 60 إطار.','warn');
   else msg('جاهز.','ok');
  };
  w.onerror=()=>{if(src===me)msg('صار خطأ أثناء التحويل. حدّث الصفحة وجرّب مرة ثانية.','err')};
