@@ -50,6 +50,7 @@ function analyse(d,moov){
   const stsz=one(d,one(d,one(d,md,'minf'),'stbl'),'stsz');const n=d.getUint32(stsz.p+8);
   const th=one(d,tk,'tkhd');
   info.w=Math.round(d.getUint32(th.e-8)/65536);info.h=Math.round(d.getUint32(th.e-4)/65536);
+  if(d.getInt32(th.e-44)===0&&d.getInt32(th.e-40)!==0)[info.w,info.h]=[info.h,info.w];
   info.sec=ts?du/ts:0;info.fps=info.sec&&n?n/info.sec:0;info.video=true;
  }
  if(!info.video)throw new Error('novideo');
@@ -60,7 +61,7 @@ const fmt=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(
 const ERR={novideo:'ما لقيت فيديو داخل هذا الملف.',bad:'الملف تالف أو ليس فيديو MP4/MOV.'};
 
 let wk=null,busy=false;
-const newWorker=()=>{if(wk)wk.terminate();wk=new Worker('conv/worker.js?v=13');busy=false;return wk};
+const newWorker=()=>{if(wk)wk.terminate();wk=new Worker('conv/worker.js?v=14');busy=false;return wk};
 newWorker();
 
 $('file').addEventListener('click',e=>{e.target.value=''});
