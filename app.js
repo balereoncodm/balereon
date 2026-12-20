@@ -8,6 +8,15 @@ let seen=false;try{seen=localStorage.getItem('balereon_req_seen')==='1'}catch(e)
 if(!seen&&dlg.showModal)dlg.showModal();
 dlg.addEventListener('close',()=>{try{localStorage.setItem('balereon_req_seen','1')}catch(e){}});
 
+// In-app browsers (Instagram, TikTok, Snapchat, Facebook...) have a broken file
+// picker and no "Save Video" in the share sheet: ask to open the page in the browser.
+const UA=navigator.userAgent||'';
+if(/Instagram|FBAN|FBAV|FB_IAB|FBIOS|Snapchat|musical_ly|BytedanceWebview|TikTok|Twitter|LinkedInApp|Line\/|GSA\//i.test(UA)){
+ const url='balereoncodm.github.io/balereon/';
+ $('openExt').href=/Android/i.test(UA)?'intent://'+url+'#Intent;scheme=https;package=com.android.chrome;end':'x-safari-https://'+url;
+ $('inapp').classList.remove('hidden');
+}
+
 let src=null,job=null;
 
 async function bytes(f,a,b){return new Uint8Array(await f.slice(a,b).arrayBuffer())}
@@ -66,7 +75,7 @@ const ERR={novideo:'ما لقيت فيديو داخل هذا الملف.',bad:'�
 // page keeps almost no memory (iOS reloads pages that use a lot in the background).
 let wk=null;
 const stopWorker=()=>{if(wk){wk.terminate();wk=null}};
-const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=17');return wk};
+const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=18');return wk};
 
 $('file').addEventListener('click',e=>{e.target.value=''});
 $('file').addEventListener('change',async e=>{
