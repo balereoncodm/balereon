@@ -1,4 +1,4 @@
-// Runs FFmpeg 7.1 (libavformat) in WebAssembly: same result as
+// Runs FFmpeg 7.1.x (libavformat) in WebAssembly: same result as
 // `ffmpeg -itsscale 2 -i IN -c copy OUT.mp4`. The video data itself is never
 // copied into memory: the output is assembled from slices of the original file.
 var job = null;
@@ -17,8 +17,10 @@ var Module = {
   },
   onRuntimeInitialized: function () { ready = true; if (pending) { var m = pending; pending = null; go(m); } }
 };
+var VER = (self.location.search.match(/v=(\w+)/) || [])[1] || '0';
+Module.locateFile = function (p) { return p + '?v=' + VER; };
 var ready = false, pending = null;
-importScripts('remux.js');
+importScripts('remux.js?v=' + VER);
 
 onmessage = function (e) { if (ready) go(e.data); else pending = e.data; };
 
@@ -136,10 +138,9 @@ function parseMoov(u, base) {
     for (i = 0; i < nc; i++) offs.push(stco ? d.getUint32(c.s + 8 + 4 * i) : d.getUint32(c.s + 8 + 8 * i) * 4294967296 + d.getUint32(c.s + 12 + 8 * i));
     var ne = d.getUint32(stsc.s + 4), ent = [];
     for (i = 0; i < ne; i++) ent.push([d.getUint32(stsc.s + 8 + 12 * i), d.getUint32(stsc.s + 12 + 12 * i)]);
-    var res = [], si = 0;
+    var res = [], si = 0, ei = 0, per = 0;
     for (var ch = 1; ch <= nc; ch++) {
-      var per = 0;
-      for (i = 0; i < ent.length; i++) if (ent[i][0] <= ch) per = ent[i][1];
+      while (ei < ent.length && ent[ei][0] <= ch) per = ent[ei++][1];
       var o = offs[ch - 1];
       for (var j = 0; j < per && si < n; j++, si++) { res.push([o, sizes[si]]); o += sizes[si]; }
     }

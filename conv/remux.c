@@ -64,7 +64,10 @@ int run(const char *in, const char *out)
     if (vbest < 0) return -3000;
 
     if ((ret = avformat_alloc_output_context2(&oc, NULL, "mp4", out)) < 0) return -4000 + ret;
-    OS os[2]; int nos = 0; int map[64]; for (int i = 0; i < 64; i++) map[i] = -1;
+    OS os[2]; int nos = 0;
+    int *map = av_malloc_array(ic->nb_streams ? ic->nb_streams : 1, sizeof(*map));
+    if (!map) return -4100;
+    for (unsigned i = 0; i < ic->nb_streams; i++) map[i] = -1;
     int sel[2] = { vbest, abest };
     for (int k = 0; k < 2; k++) {
         if (sel[k] < 0) continue;
@@ -122,7 +125,7 @@ int run(const char *in, const char *out)
 
     int64_t total = ic->duration > 0 ? ic->duration : 0;
     while (av_read_frame(ic, pkt) >= 0) {
-        int oi = map[pkt->stream_index];
+        int oi = pkt->stream_index < (int)ic->nb_streams ? map[pkt->stream_index] : -1;
         if (oi < 0) { av_packet_unref(pkt); continue; }
         OS *s = &os[oi];
         AVStream *ist = ic->streams[pkt->stream_index], *ost = oc->streams[oi];
@@ -180,6 +183,7 @@ int run(const char *in, const char *out)
     avformat_free_context(oc);
     avformat_close_input(&ic);
     av_packet_free(&pkt);
+    av_free(map);
     return 0;
 }
 

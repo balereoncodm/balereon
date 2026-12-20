@@ -1,0 +1,109 @@
+{
+const $=id=>document.getElementById(id);
+const msg=(t,k)=>{const m=$('msg');m.textContent=t;m.className='msg show '+k};
+const dlg=$('req');
+$('reqBtn').addEventListener('click',()=>{if(dlg.showModal)dlg.showModal()});
+$('reqOk').addEventListener('click',()=>dlg.close());
+let seen=false;try{seen=localStorage.getItem('balereon_req_seen')==='1'}catch(e){}
+if(!seen&&dlg.showModal)dlg.showModal();
+dlg.addEventListener('close',()=>{try{localStorage.setItem('balereon_req_seen','1')}catch(e){}});
+
+let src=null,job=null;
+
+async function bytes(f,a,b){return new Uint8Array(await f.slice(a,b).arrayBuffer())}
+
+async function topBoxes(f){
+ const out=[];let o=0;
+ while(o+8<=f.size){
+  const h=await bytes(f,o,o+16),v=new DataView(h.buffer);
+  let sz=v.getUint32(0),hd=8;const t=String.fromCharCode(...h.slice(4,8));
+  if(sz===1){sz=Number(v.getBigUint64(8));hd=16}
+  if(sz===0)sz=f.size-o;
+  if(sz<hd)throw new Error('bad');
+  out.push({t,o,sz,hd});o+=sz;
+ }
+ return out;
+}
+
+function kids(d,o,e){
+ const r=[];
+ while(o+8<=e){
+  let sz=d.getUint32(o),hd=8;const t=String.fromCharCode(d.getUint8(o+4),d.getUint8(o+5),d.getUint8(o+6),d.getUint8(o+7));
+  if(sz===1){sz=Number(d.getBigUint64(o+8));hd=16}
+  if(sz===0)sz=e-o;
+  r.push({t,o,p:o+hd,e:o+sz});o+=sz;
+ }
+ return r;
+}
+const one=(d,b,t)=>kids(d,b.p,b.e).find(x=>x.t===t);
+
+function dur(d,at,v){return v?Number(d.getBigUint64(at)):d.getUint32(at)}
+
+function analyse(d,moov){
+ const info={w:0,h:0,fps:0,sec:0,video:false};
+ for(const tk of kids(d,moov.p,moov.e).filter(x=>x.t==='trak')){
+  const md=one(d,tk,'mdia');const hd=one(d,md,'hdlr');const type=String.fromCharCode(...new Uint8Array(d.buffer,hd.p+8,4));
+  if(type!=='vide'||info.video)continue;
+  const mh=one(d,md,'mdhd'),v=d.getUint8(mh.p);
+  const ts=d.getUint32(mh.p+(v?20:12)),du=dur(d,mh.p+(v?24:16),v);
+  const stsz=one(d,one(d,one(d,md,'minf'),'stbl'),'stsz');const n=d.getUint32(stsz.p+8);
+  const th=one(d,tk,'tkhd');
+  info.w=Math.round(d.getUint32(th.e-8)/65536);info.h=Math.round(d.getUint32(th.e-4)/65536);
+  info.sec=ts?du/ts:0;info.fps=info.sec&&n?n/info.sec:0;info.video=true;
+ }
+ if(!info.video)throw new Error('novideo');
+ return info;
+}
+
+const fmt=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const ERR={novideo:'ما لقيت فيديو داخل هذا الملف.',bad:'الملف تالف أو ليس فيديو MP4/MOV.'};
+
+let wk=null,busy=false;
+const newWorker=()=>{if(wk)wk.terminate();wk=new Worker('conv/worker.js?v=12');busy=false;return wk};
+newWorker();
+
+$('file').addEventListener('click',e=>{e.target.value=''});
+$('file').addEventListener('change',async e=>{
+ const f=e.target.files[0];job=null;src=null;$('info').classList.add('hidden');
+ if(!f)return;
+ $('pickT').textContent=f.name;msg('أقرأ المقطع…','ok');
+ let info;
+ try{
+  const boxes=await topBoxes(f);const mb=boxes.find(b=>b.t==='moov');
+  if(!mb||mb.sz>268435456)throw new Error('bad');
+  const d=new DataView((await bytes(f,mb.o,mb.o+mb.sz)).buffer);
+  info=analyse(d,{t:'moov',o:0,p:mb.hd,e:mb.sz});
+ }catch(err){msg(ERR[err.message]||'ما قدرت أقرأ هذا الملف. تأكد إنه فيديو MP4 أو MOV.','err');return}
+ src={f,info};
+ $('sRes').textContent=info.w+'×'+info.h;
+ $('sFps').textContent=info.fps?Math.round(info.fps):'–';
+ $('sDur').textContent=info.sec?fmt(info.sec):'–';
+ $('sOut').textContent=info.sec?fmt(info.sec*2):'–';
+ $('info').classList.remove('hidden');
+ $('go').disabled=true;
+ msg('أجهّز المقطع… 0%','ok');
+ const me=src,w=busy?newWorker():wk;busy=true;
+ w.onmessage=ev=>{
+  if(src!==me)return;
+  const r=ev.data;
+  if(r.progress!==undefined){msg('أجهّز المقطع… '+Math.round(r.progress*100)+'%','ok');return}
+  busy=false;
+  if(r.error){newWorker();msg('ما قدرت أحوّل هذا المقطع. جرّب المقطع الأصلي من الكاميرا.','err');return}
+  const name=f.name.replace(/\.[^.]+$/,'')+'_60fps.mp4';
+  job=new File([r.blob],name,{type:'video/mp4'});
+  $('go').disabled=false;
+  if(info.fps&&info.fps<50)msg('مقطعك '+Math.round(info.fps)+' fps. الفائدة تجي من مقطع 60 fps.','warn');
+  else msg('جاهز.','ok');
+ };
+ w.onerror=()=>{if(src===me)msg('صار خطأ أثناء التحويل. حدّث الصفحة وجرّب مرة ثانية.','err')};
+ w.postMessage({file:f});
+});
+
+$('go').addEventListener('click',async()=>{
+ if(!src)return;
+ if(!job){msg('لحظة، المقطع يتجهّز…','ok');return}
+ if(!(navigator.canShare&&navigator.canShare({files:[job]}))){msg('متصفحك ما يدعم الحفظ. افتح الموقع في Safari على الآيفون.','err');return}
+ try{await navigator.share({files:[job]});msg('تم ✓','ok')}
+ catch(e){msg(e.name==='AbortError'?'ما انحفظ. اضغط "حوّل واحفظ" مرة ثانية. إذا ما طلع لك "حفظ الفيديو"، فضّي مساحة في جوالك.':'ما قدر يحفظ. فضّي مساحة في جوالك وجرّب مرة ثانية.','warn')}
+});
+}
