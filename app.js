@@ -15,6 +15,7 @@ async function bytes(f,a,b){return new Uint8Array(await f.slice(a,b).arrayBuffer
 async function topBoxes(f){
  const out=[];let o=0;
  while(o+8<=f.size){
+  if(out.length>=10000)throw new Error('bad');
   const h=await bytes(f,o,o+16),v=new DataView(h.buffer);
   let sz=v.getUint32(0),hd=8;const t=String.fromCharCode(...h.slice(4,8));
   if(sz===1){sz=Number(v.getBigUint64(8));hd=16}
@@ -59,7 +60,7 @@ const fmt=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(
 const ERR={novideo:'ما لقيت فيديو داخل هذا الملف.',bad:'الملف تالف أو ليس فيديو MP4/MOV.'};
 
 let wk=null,busy=false;
-const newWorker=()=>{if(wk)wk.terminate();wk=new Worker('conv/worker.js?v=12');busy=false;return wk};
+const newWorker=()=>{if(wk)wk.terminate();wk=new Worker('conv/worker.js?v=13');busy=false;return wk};
 newWorker();
 
 $('file').addEventListener('click',e=>{e.target.value=''});

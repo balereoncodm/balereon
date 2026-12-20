@@ -38,6 +38,7 @@ int run(const char *in, const char *out)
 #ifdef __EMSCRIPTEN__
     opos = oend = 0;
 #endif
+    if (!pkt) return -900;
     if ((ret = avformat_open_input(&ic, in, NULL, NULL)) < 0) return -1000 + ret;
     if ((ret = avformat_find_stream_info(ic, NULL)) < 0) return -2000 + ret;
 
@@ -75,8 +76,9 @@ int run(const char *in, const char *out)
         AVStream *ost = avformat_new_stream(oc, NULL);
         AVCodecParameters *par = avcodec_parameters_alloc();
         AVCodecContext *cc = avcodec_alloc_context3(NULL);
-        avcodec_parameters_to_context(cc, ist->codecpar);
-        avcodec_parameters_from_context(par, cc);
+        if (!ost || !par || !cc) return -4200;
+        if (avcodec_parameters_to_context(cc, ist->codecpar) < 0 ||
+            avcodec_parameters_from_context(par, cc) < 0) return -4300;
         avcodec_free_context(&cc);
         // codec tag handling as in streamcopy_init (par->codec_tag starts at 0 there)
         {
