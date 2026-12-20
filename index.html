@@ -76,7 +76,7 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .inapp{margin:0 0 14px;padding:16px;border-radius:18px;border:1px solid rgba(251,191,36,.35);background:rgba(251,191,36,.06)}
 .inapp b{display:block;font-size:16px;margin-bottom:4px}
 .inapp p{margin:0 0 12px;color:var(--mute);font-size:14px}
-.inapp a.go{text-decoration:none;min-height:48px;font-size:16px}
+.inapp .go{min-height:48px;font-size:16px}
 .inapp small{display:block;margin-top:10px;color:var(--soft);font-size:13px}
 .msg{display:none;align-items:flex-start;gap:10px;margin-top:12px;padding:11px 14px;border-radius:12px;font-size:14px;line-height:1.6;background:rgba(255,255,255,.03);border:1px solid var(--line)}
 .msg.show{display:flex}
@@ -125,8 +125,8 @@ dialog::backdrop{background:rgba(2,4,9,.82)}
  <div class="inapp hidden" id="inapp" role="alert">
   <b>افتح الموقع في Safari</b>
   <p>أنت فاتح الموقع من داخل تطبيق (مثل انستقرام أو تيك توك)، واختيار المقطع وحفظه ما يشتغلون صح هنا.</p>
-  <a class="go" id="openExt" href="#">افتح في المتصفح</a>
-  <small>إذا ما فتح: اضغط ⋯ أو أيقونة المشاركة فوق، واختر "فتح في المتصفح" أو "Open in Safari".</small>
+  <button class="go" id="copyUrl" type="button">انسخ الرابط</button>
+  <small>بعدها افتح Safari والصق الرابط. أو اضغط ⋯ فوق واختر "فتح في المتصفح".</small>
  </div>
 
  <div class="card">
@@ -163,7 +163,7 @@ dialog::backdrop{background:rgba(2,4,9,.82)}
  </ul>
 </main>
 
-<footer class="wrap">© <b>Balereon</b> · <bdi dir="ltr">v19</bdi></footer>
+<footer class="wrap">© <b>Balereon</b> · <bdi dir="ltr">v20</bdi></footer>
 
 <dialog id="req" aria-labelledby="reqT">
  <div class="dlg">
@@ -179,6 +179,6 @@ dialog::backdrop{background:rgba(2,4,9,.82)}
  </div>
 </dialog>
 
-<script src="app.js?v=19"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>

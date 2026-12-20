@@ -16,12 +16,19 @@ const inApp=/Instagram|FBAN|FBAV|FB_IAB|FBIOS|Snapchat|musical_ly|trill_|Bytedan
  // Any app's built-in browser on iPhone lacks the "Safari/" token; on Android it has "; wv)".
  ||(IOS&&!OTHER&&!/Safari\//.test(UA))||/Android/.test(UA)&&/; wv\)/.test(UA);
 if(inApp){
- const url='balereoncodm.github.io/balereon/';
- $('openExt').href=/Android/i.test(UA)?'intent://'+url+'#Intent;scheme=https;package=com.android.chrome;end':'x-safari-https://'+url;
+ // Apps like TikTok block links that open another app, so copy the link instead.
+ const url='https://balereoncodm.github.io/balereon/',b=$('copyUrl');
+ const br=IOS?'Safari':'Chrome';
+ if(!IOS)for(const e of $('inapp').querySelectorAll('b,small'))e.textContent=e.textContent.replace('Safari',br);
+ const done=()=>{b.textContent='تم النسخ ✓ الصقه في '+br};
+ b.onclick=()=>{
+  const old=()=>{const t=document.createElement('textarea');t.value=url;t.readOnly=true;t.style.cssText='position:fixed;top:0;opacity:0';
+   document.body.appendChild(t);t.select();t.setSelectionRange(0,url.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();
+   ok?done():b.textContent=url};
+  navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(url).then(done,old):old();
+ };
  $('inapp').classList.remove('hidden');
 }
-
-if(location.search.indexOf('ua')>=0)setTimeout(()=>msg(UA,''),0);
 
 let src=null,job=null;
 
@@ -81,7 +88,7 @@ const ERR={novideo:'ما لقيت فيديو داخل هذا الملف.',bad:'�
 // page keeps almost no memory (iOS reloads pages that use a lot in the background).
 let wk=null;
 const stopWorker=()=>{if(wk){wk.terminate();wk=null}};
-const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=19');return wk};
+const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=20');return wk};
 
 $('file').addEventListener('click',e=>{e.target.value=''});
 $('file').addEventListener('change',async e=>{
