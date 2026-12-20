@@ -57,18 +57,20 @@ function analyse(d,moov){
  return info;
 }
 
+const size=b=>b>=1073741824?(b/1073741824).toFixed(2)+' GB':(b/1048576).toFixed(b<10485760?1:0)+' MB';
+const prog=v=>{$('prog').classList.toggle('hidden',v<0);if(v>=0){const p=Math.round(v*100);$('progF').style.width=p+'%';$('progT').textContent=p+'%'}};
 const fmt=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const ERR={novideo:'ما لقيت فيديو داخل هذا الملف.',bad:'الملف تالف أو ليس فيديو MP4/MOV.'};
 
 let wk=null,busy=false;
-const newWorker=()=>{if(wk)wk.terminate();wk=new Worker('conv/worker.js?v=15');busy=false;return wk};
+const newWorker=()=>{if(wk)wk.terminate();wk=new Worker('conv/worker.js?v=16');busy=false;return wk};
 newWorker();
 
 $('file').addEventListener('click',e=>{e.target.value=''});
 $('file').addEventListener('change',async e=>{
- const f=e.target.files[0];job=null;src=null;$('info').classList.add('hidden');
+ const f=e.target.files[0];job=null;src=null;$('info').classList.add('hidden');prog(-1);
  if(!f)return;
- $('pickT').textContent=f.name;msg('أقرأ المقطع…','ok');
+ $('pickL').classList.add('has');$('fName').textContent=f.name;$('fSize').textContent='\u2066'+size(f.size)+'\u2069';msg('أقرأ المقطع…','ok');
  let info;
  try{
   const boxes=await topBoxes(f);const mb=boxes.find(b=>b.t==='moov');
@@ -83,13 +85,13 @@ $('file').addEventListener('change',async e=>{
  $('sOut').textContent=info.sec?fmt(info.sec*2):'–';
  $('info').classList.remove('hidden');
  $('go').disabled=true;
- msg('أجهّز المقطع… \u20660%\u2069','ok');
+ msg('أجهّز المقطع…','ok');prog(0);
  const me=src,w=busy?newWorker():wk;busy=true;
  w.onmessage=ev=>{
   if(src!==me)return;
   const r=ev.data;
-  if(r.progress!==undefined){msg('أجهّز المقطع… \u2066'+Math.round(r.progress*100)+'%\u2069','ok');return}
-  busy=false;
+  if(r.progress!==undefined){prog(r.progress);return}
+  busy=false;prog(-1);
   if(r.error){newWorker();msg('ما قدرت أحوّل هذا المقطع. جرّب المقطع الأصلي من الكاميرا.','err');return}
   const name=f.name.replace(/\.[^.]+$/,'')+'_60fps.mp4';
   job=new File([r.blob],name,{type:'video/mp4'});
@@ -97,7 +99,7 @@ $('file').addEventListener('change',async e=>{
   if(info.fps&&info.fps<50)msg('مقطعك '+Math.round(info.fps)+' إطار. الفائدة تجي من مقطع 60 إطار.','warn');
   else msg('جاهز.','ok');
  };
- w.onerror=()=>{if(src===me)msg('صار خطأ أثناء التحويل. حدّث الصفحة وجرّب مرة ثانية.','err')};
+ w.onerror=()=>{if(src===me){prog(-1);msg('صار خطأ أثناء التحويل. حدّث الصفحة وجرّب مرة ثانية.','err')}};
  w.postMessage({file:f});
 });
 
