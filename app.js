@@ -62,9 +62,11 @@ const prog=v=>{$('prog').classList.toggle('hidden',v<0);if(v>=0){const p=Math.ro
 const fmt=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const ERR={novideo:'ما لقيت فيديو داخل هذا الملف.',bad:'الملف تالف أو ليس فيديو MP4/MOV.'};
 
-let wk=null,busy=false;
-const newWorker=()=>{if(wk)wk.terminate();wk=new Worker('conv/worker.js?v=16');busy=false;return wk};
-newWorker();
+// The converter runs only while a clip is being prepared, then it is closed so the
+// page keeps almost no memory (iOS reloads pages that use a lot in the background).
+let wk=null;
+const stopWorker=()=>{if(wk){wk.terminate();wk=null}};
+const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=17');return wk};
 
 $('file').addEventListener('click',e=>{e.target.value=''});
 $('file').addEventListener('change',async e=>{
@@ -86,20 +88,20 @@ $('file').addEventListener('change',async e=>{
  $('info').classList.remove('hidden');
  $('go').disabled=true;
  msg('أجهّز المقطع…','ok');prog(0);
- const me=src,w=busy?newWorker():wk;busy=true;
+ const me=src,w=newWorker();
  w.onmessage=ev=>{
   if(src!==me)return;
   const r=ev.data;
   if(r.progress!==undefined){prog(r.progress);return}
-  busy=false;prog(-1);
-  if(r.error){newWorker();msg('ما قدرت أحوّل هذا المقطع. جرّب المقطع الأصلي من الكاميرا.','err');return}
+  stopWorker();prog(-1);
+  if(r.error){msg('ما قدرت أحوّل هذا المقطع. جرّب المقطع الأصلي من الكاميرا.','err');return}
   const name=f.name.replace(/\.[^.]+$/,'')+'_60fps.mp4';
   job=new File([r.blob],name,{type:'video/mp4'});
   $('go').disabled=false;
   if(info.fps&&info.fps<50)msg('مقطعك '+Math.round(info.fps)+' إطار. الفائدة تجي من مقطع 60 إطار.','warn');
   else msg('جاهز.','ok');
  };
- w.onerror=()=>{if(src===me){prog(-1);msg('صار خطأ أثناء التحويل. حدّث الصفحة وجرّب مرة ثانية.','err')}};
+ w.onerror=()=>{if(src===me){stopWorker();prog(-1);msg('صار خطأ أثناء التحويل. حدّث الصفحة وجرّب مرة ثانية.','err')}};
  w.postMessage({file:f});
 });
 
