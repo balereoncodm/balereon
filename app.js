@@ -11,7 +11,7 @@ dlg.addEventListener('close',()=>{try{localStorage.setItem('balereon_req_seen','
 // In-app browsers (Instagram, TikTok, Snapchat, Facebook...) have a broken file
 // picker and no "Save Video" in the share sheet: ask to open the page in the browser.
 const UA=navigator.userAgent||'';
-if(/Instagram|FBAN|FBAV|FB_IAB|FBIOS|Snapchat|musical_ly|BytedanceWebview|TikTok|Twitter|LinkedInApp|Line\/|GSA\//i.test(UA)){
+if(/Instagram|FBAN|FBAV|FB_IAB|FBIOS|Snapchat|musical_ly|trill_|BytedanceWebview|ByteLocale|ByteFullLocale|TikTok|Twitter|LinkedInApp|Line\/|GSA\//i.test(UA)){
  const url='balereoncodm.github.io/balereon/';
  $('openExt').href=/Android/i.test(UA)?'intent://'+url+'#Intent;scheme=https;package=com.android.chrome;end':'x-safari-https://'+url;
  $('inapp').classList.remove('hidden');
