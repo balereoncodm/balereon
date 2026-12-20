@@ -11,11 +11,17 @@ dlg.addEventListener('close',()=>{try{localStorage.setItem('balereon_req_seen','
 // In-app browsers (Instagram, TikTok, Snapchat, Facebook...) have a broken file
 // picker and no "Save Video" in the share sheet: ask to open the page in the browser.
 const UA=navigator.userAgent||'';
-if(/Instagram|FBAN|FBAV|FB_IAB|FBIOS|Snapchat|musical_ly|trill_|BytedanceWebview|ByteLocale|ByteFullLocale|TikTok|Twitter|LinkedInApp|Line\/|GSA\//i.test(UA)){
+const IOS=/iPhone|iPad|iPod/.test(UA),OTHER=/CriOS|FxiOS|EdgiOS|OPiOS/.test(UA);
+const inApp=/Instagram|FBAN|FBAV|FB_IAB|FBIOS|Snapchat|musical_ly|trill_|BytedanceWebview|ByteLocale|ByteFullLocale|TikTok|Twitter|LinkedInApp|Line\/|GSA\//i.test(UA)
+ // Any app's built-in browser on iPhone lacks the "Safari/" token; on Android it has "; wv)".
+ ||(IOS&&!OTHER&&!/Safari\//.test(UA))||/Android/.test(UA)&&/; wv\)/.test(UA);
+if(inApp){
  const url='balereoncodm.github.io/balereon/';
  $('openExt').href=/Android/i.test(UA)?'intent://'+url+'#Intent;scheme=https;package=com.android.chrome;end':'x-safari-https://'+url;
  $('inapp').classList.remove('hidden');
 }
+
+if(location.search.indexOf('ua')>=0)setTimeout(()=>msg(UA,''),0);
 
 let src=null,job=null;
 
@@ -75,7 +81,7 @@ const ERR={novideo:'ما لقيت فيديو داخل هذا الملف.',bad:'�
 // page keeps almost no memory (iOS reloads pages that use a lot in the background).
 let wk=null;
 const stopWorker=()=>{if(wk){wk.terminate();wk=null}};
-const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=18');return wk};
+const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=19');return wk};
 
 $('file').addEventListener('click',e=>{e.target.value=''});
 $('file').addEventListener('change',async e=>{
