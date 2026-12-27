@@ -67,29 +67,6 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .prog .fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--acc2),var(--acc));transition:width .2s}
 .prog em{font:600 13px/1 Sora,system-ui,sans-serif;font-style:normal;color:var(--mute);direction:ltr;min-width:38px;text-align:end}
 
-.fx{margin:0 0 14px;border:1px solid var(--line);border-radius:var(--r);background:rgba(5,7,13,.4)}
-.sw{display:flex;align-items:center;gap:12px;padding:13px 14px;cursor:pointer}
-.sw span{flex:1}
-.sw b{display:block;font-size:15px;font-weight:600;line-height:1.4}
-.sw small{display:block;color:var(--soft);font-size:13px;line-height:1.5}
-.sw input{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:48px;height:28px;margin:0;border-radius:99px;background:#1c2638;cursor:pointer;transition:background .15s}
-.sw input::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}
-.sw input:checked{background:var(--acc)}
-.sw input:checked::after{transform:translateX(-20px)}
-.sw input:disabled{opacity:.45;cursor:default}
-.sw input:focus-visible,.looks button:focus-visible,.str input:focus-visible,.view:focus-visible{outline:2px solid var(--acc2);outline-offset:3px}
-.fxb{padding:0 14px 14px}
-.view{position:relative;display:block;width:100%;padding:0;border:0;border-radius:12px;overflow:hidden;background:#000;min-height:110px;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.view canvas{display:block;margin:0 auto;max-width:100%;max-height:340px;pointer-events:none}
-.view em{position:absolute;bottom:8px;inset-inline-start:8px;padding:2px 10px;border-radius:99px;font-style:normal;font:600 12px/1.8 "IBM Plex Sans Arabic",system-ui,sans-serif;color:#fff;background:rgba(5,7,13,.72)}
-.hint{margin:8px 0 12px;text-align:center;color:var(--soft);font-size:13px}
-.looks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.looks button{min-height:44px;font:inherit;font-size:14px;font-weight:600;color:var(--mute);background:transparent;border:1px solid var(--line2);border-radius:12px;cursor:pointer}
-.looks button[aria-pressed=true]{color:var(--ink);border-color:var(--acc);background:rgba(59,130,246,.14)}
-.str{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:14px;color:var(--mute)}
-.str input{flex:1;height:28px;margin:0;accent-color:var(--acc)}
-.str output{min-width:42px;font:600 13px/1 Sora,system-ui,sans-serif;direction:ltr;text-align:end}
-
 .go{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;font:inherit;font-size:17px;font-weight:700;color:#fff;border:0;border-radius:14px;cursor:pointer;background:linear-gradient(135deg,#2563eb,#0ea5e9);box-shadow:0 10px 24px -10px rgba(37,99,235,.8),inset 0 1px 0 rgba(255,255,255,.18);transition:transform .1s,filter .15s}
 .go:hover{filter:brightness(1.08)}
 .go:active{transform:translateY(1px)}
@@ -170,23 +147,10 @@ dialog::backdrop{background:rgba(2,4,9,.82)}
     <div class="stat"><span>المدة</span><strong id="sDur">–</strong></div>
     <div class="stat hi"><span>بعد التحويل</span><strong id="sOut">–</strong></div>
    </div>
-   <div class="fx">
-    <label class="sw"><span><b>ألوان وتحسين تلقائي</b><small id="fxNote">يضبط الإضاءة والألوان والحدة عنك. ياخذ وقت لأنه يعيد ترميز المقطع.</small></span><input type="checkbox" id="fxOn" role="switch"></label>
-    <div class="fxb hidden" id="fxB">
-     <button class="view" id="view" type="button" aria-label="قارن بين قبل وبعد"><canvas id="cv" width="16" height="9"></canvas><em id="vTag">…</em></button>
-     <p class="hint">اضغط الصورة عشان تقارن قبل وبعد.</p>
-     <div class="looks" id="looks" role="group" aria-label="نمط الألوان">
-      <button type="button" data-look="auto" aria-pressed="true">طبيعي</button>
-      <button type="button" data-look="vivid" aria-pressed="false">حيوي</button>
-      <button type="button" data-look="cine" aria-pressed="false">سينمائي</button>
-     </div>
-     <label class="str">القوة<input type="range" id="amt" min="10" max="100" step="5" value="70"><output id="amtV">70%</output></label>
-    </div>
-   </div>
    <div class="prog hidden" id="prog"><div class="track"><div class="fill" id="progF"></div></div><em id="progT">0%</em></div>
    <button class="go" id="go" type="button">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>
-    <span id="goT">حوّل واحفظ</span>
+    حوّل واحفظ
    </button>
   </div>
   <div class="msg" id="msg" role="status"></div>
@@ -199,14 +163,14 @@ dialog::backdrop{background:rgba(2,4,9,.82)}
  </ul>
 </main>
 
-<footer class="wrap">© <b>Balereon</b> · <bdi dir="ltr">v21</bdi></footer>
+<footer class="wrap">© <b>Balereon</b> · <bdi dir="ltr">v22</bdi></footer>
 
 <dialog id="req" aria-labelledby="reqT">
  <div class="dlg">
   <h2 id="reqT">قبل ما تبدأ</h2>
   <p>أربع خطوات عشان يرتفع المقطع بـ 60 إطار.</p>
   <ol class="steps">
-   <li><span><b>خلّص تعديلاتك أول</b>القص والصوت، وصدّر المقطع بـ 60 إطار. الألوان تقدر تخليها على الموقع.</span></li>
+   <li><span><b>خلّص تعديلاتك أول</b>القص والفلاتر والصوت، وصدّر المقطع بـ 60 إطار. التحويل آخر خطوة.</span></li>
    <li><span><b>اضغط "حوّل واحفظ"</b>واختر "حفظ الفيديو". خلّ في جوالك مساحة أكبر من حجم المقطع.</span></li>
    <li><span><b>بيظهر بطيء في الصور</b>وبضعف المدة. هذا طبيعي.</span></li>
    <li><span><b>ارفعه على تيك توك كما هو</b>من الألبوم مباشرة، بدون أي تعديل داخل تيك توك.</span></li>
@@ -215,6 +179,6 @@ dialog::backdrop{background:rgba(2,4,9,.82)}
  </div>
 </dialog>
 
-<script src="app.js?v=21"></script>
+<script src="app.js?v=22"></script>
 </body>
 </html>

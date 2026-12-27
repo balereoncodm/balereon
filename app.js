@@ -86,125 +86,23 @@ const ERR={novideo:'ما لقيت فيديو داخل هذا الملف.',bad:'�
 
 // The converter runs only while a clip is being prepared, then it is closed so the
 // page keeps almost no memory (iOS reloads pages that use a lot in the background).
-const V='21';
 let wk=null;
 const stopWorker=()=>{if(wk){wk.terminate();wk=null}};
-
-// Same result as before for any file: resolves with the converted File.
-function convert(file,name,onprog){
- stopWorker();const w=wk=new Worker('conv/worker.js?v='+V);
- return new Promise((ok,no)=>{
-  w.onmessage=({data:r})=>{
-   if(r.progress!==undefined){onprog(r.progress);return}
-   if(wk===w)stopWorker();
-   r.error?no(new Error('convert')):ok(new File([r.blob],name,{type:'video/mp4'}));
-  };
-  w.onerror=()=>{if(wk===w)stopWorker();no(new Error('worker'))};
-  w.postMessage({file});
- });
-}
-const label=t=>{$('goT').textContent=t};
-const SAVE='حوّل واحفظ',APPLY='طبّق الألوان',SAVE2='احفظ المقطع';
-
-/* ---------- colours (optional): color/worker.js ---------- */
-const FX_ERR={hdr:'مقطعك HDR، والألوان التلقائية تشتغل على المقاطع العادية (SDR) بس. تقدر تحوّله بدونها.',
- support:'جهازك ما يدعم الألوان التلقائية. تحتاج iOS 17 أو أحدث. تقدر تحوّل المقطع بدونها.',
- codec:'جهازك ما يقدر يقرأ ترميز هذا المقطع عشان يعدّل ألوانه. تقدر تحوّله بدونها.',
- fmt:'الألوان التلقائية ما تدعم هذا النوع من الملفات. صدّره من كاب كت أول، أو حوّله بدونها.',
- lost:'ما اكتمل تعديل الألوان. قفل التطبيقات الثانية وجرّب مرة ثانية.',
- other:'ما اكتمل تعديل الألوان. قفل التطبيقات الثانية وجرّب مرة ثانية.'};
-const FX_OK=typeof VideoDecoder==='function'&&typeof VideoEncoder==='function'&&typeof OffscreenCanvas==='function';
-let fx=null; // {w,before,after,rot,busy,next,id,side}
-let plain=null,running=false,lock=null;
-const pickLook=()=>({look:document.querySelector('#looks [aria-pressed=true]').dataset.look,amount:$('amt').value/100});
-const stopFx=()=>{if(fx){fx.w.terminate();fx=null}running=false;if(lock){lock.release().catch(()=>{});lock=null}};
-
-function paint(){
- const b=fx&&(fx.side&&fx.after?fx.after:fx.before);if(!b)return;
- const c=$('cv'),t=fx.rot%2,x=c.getContext('2d');
- c.width=t?b.height:b.width;c.height=t?b.width:b.height;
- x.translate(c.width/2,c.height/2);x.rotate(fx.rot*Math.PI/2);x.drawImage(b,-b.width/2,-b.height/2);
- $('vTag').textContent=fx.side&&fx.after?'بعد':'قبل';
-}
-function refresh(){ // one preview at a time; the newest choice wins
- if(!fx||!fx.before)return;
- if(fx.busy){fx.next=true;return}
- fx.busy=true;fx.w.postMessage({preview:{id:++fx.id,...pickLook()}});
-}
-function fxFail(code){
- stopFx();prog(-1);$('fxOn').checked=false;fxOff();msg(FX_ERR[code]||FX_ERR.other,'warn');
-}
-function fxOff(){
- stopFx();prog(-1);$('fxB').classList.add('hidden');job=plain;label(SAVE);$('go').disabled=!job;
-}
-function openFx(){
- stopFx();
- const me=src,w=new Worker('color/worker.js?v='+V);
- fx={w,before:null,after:null,rot:0,busy:false,next:false,id:0,side:true};
- w.onerror=()=>{if(fx&&fx.w===w)fxFail('other')};
- w.onmessage=async({data:r})=>{
-  if(!fx||fx.w!==w)return;
-  if(r.error){fxFail(r.error);return}
-  if(r.open){fx.before=r.before;fx.rot=r.rot;paint();refresh();return}
-  if(r.preview){fx.busy=false;fx.after=r.after;paint();if(fx.next){fx.next=false;refresh()}else if(!running&&!job){$('go').disabled=false}return}
-  if(r.progress!==undefined){prog(r.progress*.97);return}
-  if(r.done){
-   w.terminate(); // frees the memory before the last step
-   try{
-    const out=await convert(new File([r.done],'in.mp4',{type:'video/mp4'}),outName(me.f),p=>prog(.97+p*.03));
-    if(src!==me||!fx||fx.w!==w)return;
-    const keep=fx;stopFx();fx={w:{terminate(){},postMessage(){}},done:true,before:keep.before,after:keep.after,rot:keep.rot,side:keep.side};
-    job=out;prog(-1);label(SAVE2);$('go').disabled=false;msg('جاهز بالألوان الجديدة. اضغط "'+SAVE2+'".','ok');
-   }catch(e){if(src===me&&fx&&fx.w===w)fxFail('other')}
-  }
- };
- w.postMessage({open:{file:me.f,moov:me.moov,hd:me.hd}});
-}
-const outName=f=>f.name.replace(/\.[^.]+$/,'')+'_60fps.mp4';
-
-$('fxOn').addEventListener('change',e=>{
- if(!src||!plain){e.target.checked=false;return}
- if(!e.target.checked){fxOff();msg('جاهز.','ok');return}
- if(!FX_OK){fxFail('support');return}
- job=null;label(APPLY);$('go').disabled=true;$('fxB').classList.remove('hidden');$('vTag').textContent='…';
- const c=$('cv');c.width=16;c.height=9;
- msg('اختر النمط اللي يعجبك، ثم اضغط "'+APPLY+'".','ok');openFx();
-});
-function changed(){ // a new choice after (or during) a run starts over
- if(!fx)return;
- if(job||running||fx.done){job=null;prog(-1);label(APPLY);$('go').disabled=true;msg('تغيّر النمط. اضغط "'+APPLY+'" من جديد.','ok');openFx()}
- else refresh();
-}
-$('looks').addEventListener('click',e=>{
- const b=e.target.closest('button');if(!b||b.getAttribute('aria-pressed')==='true')return;
- for(const x of $('looks').children)x.setAttribute('aria-pressed',x===b);
- if(fx)fx.side=true;changed();
-});
-$('amt').addEventListener('input',()=>{$('amtV').textContent=$('amt').value+'%';if(fx)fx.side=true;if(!job&&!running&&fx&&!fx.done)refresh()});
-$('amt').addEventListener('change',()=>{if(job||running||(fx&&fx.done))changed()});
-$('view').addEventListener('click',()=>{if(fx&&fx.after){fx.side=!fx.side;paint()}});
-function applyFx(){
- if(!fx||!fx.after||running)return;
- running=true;$('go').disabled=true;prog(0);
- msg('أعدّل الألوان… خلّ الصفحة مفتوحة والشاشة شغالة لين يخلص.','ok');
- if(navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{if(running)lock=l;else l.release()}).catch(()=>{});
- fx.w.postMessage({run:pickLook()});
-}
+const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=22');return wk};
 
 $('file').addEventListener('click',e=>{e.target.value=''});
 $('file').addEventListener('change',async e=>{
- const f=e.target.files[0];stopWorker();stopFx();job=plain=src=null;$('fxOn').checked=false;$('fxOn').disabled=true;$('fxB').classList.add('hidden');label(SAVE);$('info').classList.add('hidden');prog(-1);
+ const f=e.target.files[0];job=null;src=null;$('info').classList.add('hidden');prog(-1);
  if(!f)return;
  $('pickL').classList.add('has');$('fName').textContent=f.name;$('fSize').textContent='\u2066'+size(f.size)+'\u2069';msg('أقرأ المقطع…','ok');
- let info,moov,hd;
+ let info;
  try{
   const boxes=await topBoxes(f);const mb=boxes.find(b=>b.t==='moov');
   if(!mb||mb.sz>268435456)throw new Error('bad');
-  moov=(await bytes(f,mb.o,mb.o+mb.sz)).buffer;hd=mb.hd;const d=new DataView(moov);
+  const d=new DataView((await bytes(f,mb.o,mb.o+mb.sz)).buffer);
   info=analyse(d,{t:'moov',o:0,p:mb.hd,e:mb.sz});
  }catch(err){msg(ERR[err.message]||'ما قدرت أقرأ هذا الملف. تأكد إنه فيديو MP4 أو MOV.','err');return}
- if($('file').files[0]!==f)return;
- src={f,info,moov,hd};
+ src={f,info};
  $('sRes').textContent=info.w+'×'+info.h;
  $('sFps').textContent=info.fps?Math.round(info.fps):'–';
  $('sDur').textContent=info.sec?fmt(info.sec):'–';
@@ -212,25 +110,28 @@ $('file').addEventListener('change',async e=>{
  $('info').classList.remove('hidden');
  $('go').disabled=true;
  msg('أجهّز المقطع…','ok');prog(0);
- const me=src;
- try{
-  const out=await convert(f,outName(f),p=>{if(src===me)prog(p)});
+ const me=src,w=newWorker();
+ w.onmessage=ev=>{
   if(src!==me)return;
-  job=plain=out;prog(-1);$('go').disabled=false;$('fxOn').disabled=false;
+  const r=ev.data;
+  if(r.progress!==undefined){prog(r.progress);return}
+  stopWorker();prog(-1);
+  if(r.error){msg('ما قدرت أحوّل هذا المقطع. جرّب المقطع الأصلي من الكاميرا.','err');return}
+  const name=f.name.replace(/\.[^.]+$/,'')+'_60fps.mp4';
+  job=new File([r.blob],name,{type:'video/mp4'});
+  $('go').disabled=false;
   if(info.fps&&info.fps<50)msg('مقطعك '+Math.round(info.fps)+' إطار. الفائدة تجي من مقطع 60 إطار.','warn');
   else msg('جاهز.','ok');
- }catch(err){
-  if(src!==me)return;
-  prog(-1);msg(err.message==='worker'?'صار خطأ أثناء التحويل. حدّث الصفحة وجرّب مرة ثانية.':'ما قدرت أحوّل هذا المقطع. جرّب المقطع الأصلي من الكاميرا.','err');
- }
+ };
+ w.onerror=()=>{if(src===me){stopWorker();prog(-1);msg('صار خطأ أثناء التحويل. حدّث الصفحة وجرّب مرة ثانية.','err')}};
+ w.postMessage({file:f});
 });
 
 $('go').addEventListener('click',async()=>{
  if(!src)return;
- if(!job&&fx){applyFx();return}
  if(!job){msg('لحظة، المقطع يتجهّز…','ok');return}
  if(!(navigator.canShare&&navigator.canShare({files:[job]}))){msg('متصفحك ما يدعم الحفظ. افتح الموقع في Safari على الآيفون.','err');return}
  try{await navigator.share({files:[job]});msg('تم ✓','ok')}
- catch(e){msg(e.name==='AbortError'?'ما انحفظ. اضغط "'+$('goT').textContent+'" مرة ثانية. إذا ما طلع لك "حفظ الفيديو"، فضّي مساحة في جوالك.':'ما قدر يحفظ. فضّي مساحة في جوالك وجرّب مرة ثانية.','warn')}
+ catch(e){msg(e.name==='AbortError'?'ما انحفظ. اضغط "حوّل واحفظ" مرة ثانية. إذا ما طلع لك "حفظ الفيديو"، فضّي مساحة في جوالك.':'ما قدر يحفظ. فضّي مساحة في جوالك وجرّب مرة ثانية.','warn')}
 });
 }
