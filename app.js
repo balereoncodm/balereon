@@ -109,7 +109,7 @@ const ERR={novideo:'ما لقيت فيديو داخل هذا الملف.',bad:'�
 // page keeps almost no memory (iOS reloads pages that use a lot in the background).
 let wk=null;
 const stopWorker=()=>{if(wk){wk.terminate();wk=null}};
-const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=29');return wk};
+const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=30');return wk};
 
 $('file').addEventListener('click',e=>{e.target.value=''});
 $('file').addEventListener('change',async e=>{
@@ -144,7 +144,7 @@ $('file').addEventListener('change',async e=>{
   if(r.error){show('idle');msg('ما قدرت أحوّل هذا المقطع. جرّب المقطع الأصلي من الكاميرا.','err');return}
   const name=f.name.replace(/\.[^.]+$/,'')+'_60fps.mp4';
   job=new File([r.blob],name,{type:'video/mp4'});
-  $('go').disabled=false;const low=info.fps&&info.fps<50;show(low?'low':'done');
+  $('go').disabled=false;const low=info.fps&&info.fps<50;show(low?'low':'done');if(!low)stats(true);
   if(low)$('sub').textContent='هذا '+Math.round(info.fps)+' فريم. صدّره من جديد بـ 60 واختره هنا.';
   msg(low?$('ttl').textContent+'. '+$('sub').textContent:'جاهز.','ok');
  };
@@ -168,6 +168,38 @@ $('go').addEventListener('click',()=>{
  if(!told&&how.showModal){how.showModal();return}
  save();
 });
+
+// Site counter (see counter/): a converted clip sends "+1" and nothing else about it.
+// The section appears once the total reaches SHOW_FROM; add ?stats to the address to see it earlier.
+// If the counter cannot be reached the section stays hidden and converting is not affected.
+const COUNTER='https://balereon-counter.balereon.workers.dev',SHOW_FROM=500;
+const early=new URLSearchParams(location.search).has('stats');
+const num=n=>n.toLocaleString('en-US');
+const many=(n,a)=>n===1?a[0]:n===2?a[1]:n<=10?n+' '+a[2]:n+' '+a[0];
+let stat=null,statAt=0;
+function ago(){
+ const s=Math.max(0,(stat.now-stat.last+Date.now()-statAt)/1000),e=$('nLast');
+ e.classList.toggle('hidden',!stat.last);e.classList.toggle('old',s>=3600);
+ e.textContent='آخر مقطع تحوّل '+(s<60?'الحين':'قبل '+(s<3600?many(Math.floor(s/60),['دقيقة','دقيقتين','دقائق']):
+  s<86400?many(Math.floor(s/3600),['ساعة','ساعتين','ساعات']):many(Math.floor(s/86400),['يوم','يومين','أيام'])));
+}
+async function stats(add){
+ try{
+  const r=await fetch(COUNTER+(add?'/hit':'/'),{method:add?'POST':'GET',credentials:'omit',cache:'no-store',keepalive:!!add});
+  if(!r.ok)return;
+  const d=await r.json();if(!Number.isFinite(d.total)||!Array.isArray(d.days)||d.days.length!==7)return;
+  stat=d;statAt=Date.now();
+  $('nTot').textContent=num(d.total);$('nDay').textContent=num(d.today);$('nSeven').textContent=num(d.days.reduce((a,b)=>a+b,0));
+  const top=Math.max(1,...d.days),names=['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
+  const wd=new Date(d.now+10800000).getUTCDay(); // days change at midnight in Riyadh
+  $('nWeek').replaceChildren(...d.days.map((n,i)=>{
+   const c=document.createElement('div'),b=document.createElement('i');b.style.height=Math.max(4,Math.round(n/top*90))+'px';
+   if(i===6)c.className='t';c.append(b,i===6?'اليوم':names[(wd+i+1)%7]);return c}));
+  ago();$('stats').classList.toggle('hidden',d.total<SHOW_FROM&&!early);
+ }catch(e){}
+}
+stats();
+setInterval(()=>{if(stat&&!document.hidden){if(Date.now()-statAt>120000)stats();else ago()}},30000);
 
 // Saved copy of the site: see sw.js
 if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})});

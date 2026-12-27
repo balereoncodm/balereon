@@ -7,9 +7,9 @@
 <meta name="description" content="حوّل مقطعك ليرتفع على تيك توك بـ 60 فريم، بنفس الجودة وبدون ضغط. التحويل يصير داخل جوالك.">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self' https://balereon-counter.balereon.workers.dev; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<link rel="stylesheet" href="fonts/fonts.css?v=29">
+<link rel="stylesheet" href="fonts/fonts.css?v=30">
 <style>
 :root{color-scheme:dark;--ink:#f4f6fa;--mute:#98a3b7;--soft:#8490a5;--acc:#3d86ff;--ice:#7fb0ff;--ok:#5fe0ae;--warn:#ffc65c;--err:#ff8585;--num:Sora,system-ui,sans-serif;--p:0}
 *{box-sizing:border-box;min-width:0}
@@ -77,6 +77,14 @@ h1{margin:0;font-size:clamp(32px,9.6vw,38px);font-weight:600;line-height:1.28}
 
 section.in{padding-top:68px}
 h2{margin:0 0 20px;font-size:26px;font-weight:600;line-height:1.35}
+.live{padding:22px 20px}
+.live header{display:flex;justify-content:space-between;align-items:center;padding:0;font-size:15px;color:var(--mute)}
+.dot{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ok)}.dot::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 5px rgba(95,224,174,.14)}
+.tot{direction:ltr;text-align:right;font:700 clamp(46px,15vw,60px)/1.15 var(--num);letter-spacing:-.03em;margin:6px 0 4px;background:linear-gradient(#fff 20%,#b9d5ff 60%,#4f8ff5);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:124px;margin-top:22px}
+.wk div{display:flex;flex-direction:column;justify-content:flex-end;height:100%;gap:6px;text-align:center;font-size:13px;color:var(--soft)}.wk i{flex:0 1 auto;border-radius:7px;background:#1b2740}.wk .t{color:#fff}.wk .t i{background:linear-gradient(#6aa5ff,#1f5fe0);box-shadow:0 0 22px rgba(47,120,255,.45)}
+.dot.old{color:var(--mute)}.dot.old::before{background:var(--soft);box-shadow:none}
+.two{display:grid;grid-template-columns:1fr 1fr;margin-top:18px;border-top:1px solid rgba(255,255,255,.08)}.two div{padding:16px 0 0}.two div+div{padding-inline-start:18px;border-inline-start:1px solid rgba(255,255,255,.08)}.two span{display:block;font-size:14px;color:var(--mute)}.two b{display:block;font:600 26px/1.35 var(--num);direction:ltr;text-align:right}
 .feat{display:grid;gap:1px;margin:0;border-radius:24px;overflow:hidden;background:rgba(255,255,255,.08);box-shadow:0 0 0 1px rgba(255,255,255,.08)}
 .feat div{display:grid;grid-template-columns:44px 1fr;gap:14px;padding:20px;background:#090c13}
 .feat i{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;color:#8db8ff;background:linear-gradient(160deg,#17325f,#0b1628);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
@@ -141,6 +149,11 @@ dialog .go{margin-top:22px}
  </div>
 </div>
 
+<section class="in hidden" id="stats"><h2>إحصائيات الموقع</h2><div class="panel live">
+ <header><span>مقطع تحوّل لـ 60 فريم</span></header><div class="tot" id="nTot"></div><p class="dot" id="nLast"></p>
+ <div class="wk" id="nWeek" aria-hidden="true"></div>
+ <div class="two"><div><span>اليوم</span><b id="nDay"></b></div><div><span>آخر 7 أيام</span><b id="nSeven"></b></div></div>
+</div></section>
 <section class="in"><h2>وش يصير لمقطعك</h2>
  <div class="feat">
   <div><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.8-5"/></svg></i><p><b>نفس الجودة بالضبط</b><span>ما نعيد ضغط الصورة، نغيّر توقيتها بس.</span></p></div>
@@ -149,7 +162,7 @@ dialog .go{margin-top:22px}
  </div>
 </section>
 </main>
-<footer>© <b>Balereon</b> · <bdi dir="ltr">v29</bdi></footer>
+<footer>© <b>Balereon</b> · <bdi dir="ltr">v30</bdi></footer>
 
 <dialog id="req" aria-labelledby="reqT">
  <h2 id="reqT">قبل ما تبدأ</h2>
@@ -174,6 +187,6 @@ dialog .go{margin-top:22px}
  <button class="go" id="howOk" type="button">تمام، افتح القائمة</button>
 </dialog>
 
-<script src="app.js?v=29"></script>
+<script src="app.js?v=30"></script>
 </body>
 </html>
