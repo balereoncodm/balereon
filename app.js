@@ -30,7 +30,7 @@ if(inApp){
  $('inapp').classList.remove('hidden');
 }
 
-let src=null,job=null;
+let src=null,job=null,pick=0;
 
 // What the page shows: 'idle' (pick a clip), 'work' (converting) or 'done'.
 const TXT={idle:[$('ttl').textContent,$('sub').textContent],
@@ -71,6 +71,7 @@ function kids(d,o,e){
   let sz=d.getUint32(o),hd=8;const t=String.fromCharCode(d.getUint8(o+4),d.getUint8(o+5),d.getUint8(o+6),d.getUint8(o+7));
   if(sz===1){sz=Number(d.getBigUint64(o+8));hd=16}
   if(sz===0)sz=e-o;
+  if(sz<hd)break; // damaged box: stop, never loop
   r.push({t,o,p:o+hd,e:o+sz});o+=sz;
  }
  return r;
@@ -105,11 +106,13 @@ const prog=v=>{$('prog').classList.toggle('hidden',v<0);if(v>=0){const p=Math.ro
 const fmt=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const ERR={novideo:'ما لقيت فيديو داخل هذا الملف.',bad:'الملف تالف أو ليس فيديو MP4/MOV.'};
 
+const NOLOAD='المحوّل ما اشتغل. تأكد من النت، حدّث الصفحة وجرّب مرة ثانية.';
+
 // The converter runs only while a clip is being prepared, then it is closed so the
 // page keeps almost no memory (iOS reloads pages that use a lot in the background).
 let wk=null;
 const stopWorker=()=>{if(wk){wk.terminate();wk=null}};
-const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=31');return wk};
+const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=32');return wk};
 
 $('file').addEventListener('click',e=>{e.target.value=''});
 $('file').addEventListener('change',async e=>{
@@ -117,6 +120,7 @@ $('file').addEventListener('change',async e=>{
  // Leave no file in the field: Safari saves it with the tab, and when Safari is closed and
  // opened again it tries to restore a file it may no longer read, which can crash the page.
  e.target.value='';
+ const mine=++pick; // a newer choice cancels this one
  stopWorker();job=null;src=null;show('idle');prog(-1);
  if(!f)return;
  $('fName').textContent=f.name;$('fSize').textContent='\u2066'+size(f.size)+'\u2069';msg('أقرأ المقطع…','ok');
@@ -126,7 +130,8 @@ $('file').addEventListener('change',async e=>{
   if(!mb||mb.sz>268435456)throw new Error('bad');
   const d=new DataView((await bytes(f,mb.o,mb.o+mb.sz)).buffer);
   info=analyse(d,{t:'moov',o:0,p:mb.hd,e:mb.sz});
- }catch(err){msg(ERR[err.message]||'ما قدرت أقرأ هذا الملف. تأكد إنه فيديو MP4 أو MOV.','err');return}
+ }catch(err){if(mine===pick)msg(ERR[err.message]||'ما قدرت أقرأ هذا الملف. تأكد إنه فيديو MP4 أو MOV.','err');return}
+ if(mine!==pick)return;
  src={f,info};
  $('sRes').textContent=info.w+'×'+info.h;
  $('sFps').textContent=info.fps?Math.round(info.fps):'–';
@@ -141,20 +146,24 @@ $('file').addEventListener('change',async e=>{
   const r=ev.data;
   if(r.progress!==undefined){prog(r.progress);return}
   stopWorker();prog(-1);
-  if(r.error){show('idle');msg('ما قدرت أحوّل هذا المقطع. جرّب المقطع الأصلي من الكاميرا.','err');return}
+  if(r.error){show('idle');msg(r.error==='load'?NOLOAD:'ما قدرت أحوّل هذا المقطع. جرّب المقطع الأصلي من الكاميرا.','err');return}
   const name=f.name.replace(/\.[^.]+$/,'')+'_60fps.mp4';
   job=new File([r.blob],name,{type:'video/mp4'});
-  $('go').disabled=false;const low=info.fps&&info.fps<50;show(low?'low':'done');if(!low)stats(true);
+  $('go').disabled=false;const low=info.fps&&(info.fps<50||info.fps>70);show(low?'low':'done');if(!low)stats(true);
   if(low)$('sub').textContent='هذا '+Math.round(info.fps)+' فريم. صدّره من جديد بـ 60 واختره هنا.';
   msg(low?$('ttl').textContent+'. '+$('sub').textContent:'جاهز.','ok');
  };
- w.onerror=()=>{if(src===me){stopWorker();prog(-1);show('idle');msg('صار خطأ أثناء التحويل. حدّث الصفحة وجرّب مرة ثانية.','err')}};
+ w.onerror=()=>{if(src===me){stopWorker();prog(-1);show('idle');msg(NOLOAD,'err')}};
  w.postMessage({file:f});
 });
 
+let saving=false;
 async function save(){
- try{await navigator.share({files:[job]});show('saved');msg('تم ✓','ok')}
- catch(e){msg(e.name==='AbortError'?'ما انحفظ. اضغط زر الحفظ مرة ثانية. إذا ما طلع لك "حفظ الفيديو"، فضّي مساحة في جوالك.':'ما قدر يحفظ. فضّي مساحة في جوالك وجرّب مرة ثانية.','warn')}
+ if(saving)return;
+ const me=job;saving=true;
+ try{await navigator.share({files:[me]});if(job===me){show('saved');msg('تم ✓','ok')}}
+ catch(e){if(job===me)msg(e.name==='AbortError'?'ما انحفظ. اضغط زر الحفظ مرة ثانية. إذا ما طلع لك "حفظ الفيديو"، فضّي مساحة في جوالك.':'ما قدر يحفظ. فضّي مساحة في جوالك وجرّب مرة ثانية.','warn')}
+ saving=false;
 }
 // Uploaded from inside TikTok, the saved clip gets a sound added and is spoiled; shared to
 // TikTok from Photos it does not. Explain that before the first save.
@@ -174,7 +183,7 @@ $('go').addEventListener('click',()=>{
 const COUNTER='https://balereon-counter.balereon.workers.dev';
 const num=n=>n.toLocaleString('en-US');
 const many=(n,a)=>n===1?a[0]:n===2?a[1]:n<=10?n+' '+a[2]:n+' '+a[0];
-let stat=null,statAt=0;
+let stat=null,statAt=0,asked=0;
 function ago(){
  const s=Math.max(0,(stat.now-stat.last+Date.now()-statAt)/1000),e=$('nLast');
  e.classList.toggle('hidden',!stat.last);e.classList.toggle('old',s>=3600);
@@ -182,10 +191,12 @@ function ago(){
   s<86400?many(Math.floor(s/3600),['ساعة','ساعتين','ساعات']):many(Math.floor(s/86400),['يوم','يومين','أيام'])));
 }
 async function stats(add){
+ const mine=++asked;
  try{
   const r=await fetch(COUNTER+(add?'/hit':'/'),{method:add?'POST':'GET',credentials:'omit',cache:'no-store',keepalive:!!add});
   if(!r.ok)return;
-  const d=await r.json();if(!Number.isFinite(d.total)||!Array.isArray(d.days)||d.days.length!==7)return;
+  const d=await r.json();if(mine<asked)return; // a newer answer is coming
+  if(!Number.isFinite(d.total)||!Array.isArray(d.days)||d.days.length!==7)return;
   stat=d;statAt=Date.now();
   $('nTot').textContent=num(d.total);$('nDay').textContent=num(d.today);$('nSeven').textContent=num(d.days.reduce((a,b)=>a+b,0));
   const top=Math.max(1,...d.days),names=['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];

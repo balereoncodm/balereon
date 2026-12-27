@@ -4,6 +4,8 @@
 var job = null;
 var Module = {
   noInitialRun: true,
+  // the converter could not load (e.g. the connection dropped): say so instead of waiting forever
+  onAbort: function (why) { postMessage({ error: ready ? String(why) : 'load' }); },
   print: function () {}, printErr: function () {},
   onWrite: function (pos, ptr, len) {
     if (job.trailer) job.writes.push([pos, HEAPU8.slice(ptr, ptr + len)]);

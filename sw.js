@@ -1,6 +1,6 @@
 // Keeps a copy of the site on the device, so it opens at once even when the connection
 // is stuck (e.g. Safari reloading the page after coming back from the background).
-const V='31',NAME='balereon-'+V;
+const V='32',NAME='balereon-'+V;
 const FILES=['./','app.js?v='+V,'conv/worker.js?v='+V,'conv/remux.js?v='+V,'conv/remux.wasm?v='+V,'fonts/fonts.css?v='+V,
  'fonts/ReadexPro-arabic.woff2','fonts/ReadexPro-latin.woff2','fonts/Sora-latin-29535c.woff2'];
 self.addEventListener('install',e=>{
@@ -9,7 +9,7 @@ self.addEventListener('install',e=>{
 self.addEventListener('activate',e=>{
  e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('balereon-')&&x!==NAME).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));
 });
-const saved=r=>caches.open(NAME).then(c=>c.match(r));
+const saved=r=>caches.open(NAME).then(c=>c.match(r)).catch(()=>undefined); // storage may be unavailable
 // The page itself: newest version from the network, or the saved copy if that takes over 1.5 s.
 async function page(req){
  const copy=await saved('./');

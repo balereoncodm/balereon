@@ -4,7 +4,8 @@
 import { DurableObject } from 'cloudflare:workers';
 
 const SITE = 'https://balereoncodm.github.io';
-const GAP = 4000, PER_DAY = 80; // one visitor: at most one clip per 4 s and 80 a day
+// Limits for one address. Mobile networks put many people behind one address, so they are not tight.
+const GAP = 1000, PER_DAY = 500;
 const DAY = 86400000, RIYADH = 3 * 3600000;
 const dayOf = t => Math.floor((t + RIYADH) / DAY);
 
@@ -14,6 +15,11 @@ export class Counter extends DurableObject {
     this.sql = ctx.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS days(day INTEGER PRIMARY KEY, n INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS info(k TEXT PRIMARY KEY, v INTEGER NOT NULL)');
+    // Kept in memory, so an answer does not read the whole table each time.
+    this.days = new Map(this.sql.exec('SELECT day,n FROM days ORDER BY day DESC LIMIT 8').toArray().map(r => [r.day, r.n]));
+    this.total = this.sql.exec('SELECT COALESCE(SUM(n),0) AS n FROM days').one().n;
+    const last = this.sql.exec("SELECT v FROM info WHERE k='last'").toArray()[0];
+    this.last = last ? last.v : 0;
     this.seen = new Map(); // in memory only, never stored
     this.seenDay = 0;
   }
@@ -30,15 +36,17 @@ export class Counter extends DurableObject {
     if (this.allowed(who, now)) {
       this.sql.exec('INSERT INTO days VALUES(?,1) ON CONFLICT(day) DO UPDATE SET n=n+1', dayOf(now));
       this.sql.exec("INSERT INTO info VALUES('last',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", now);
+      const day = dayOf(now);
+      this.days.set(day, (this.days.get(day) || 0) + 1);
+      this.total++; this.last = now;
+      for (const d of this.days.keys()) if (d < day - 7) this.days.delete(d);
     }
     return this.read();
   }
   read() {
-    const now = Date.now(), today = dayOf(now), days = new Array(7).fill(0);
-    for (const r of this.sql.exec('SELECT day,n FROM days WHERE day>?', today - 7)) if (r.day <= today) days[6 - (today - r.day)] = r.n;
-    const total = this.sql.exec('SELECT COALESCE(SUM(n),0) AS n FROM days').one().n;
-    const last = this.sql.exec("SELECT v FROM info WHERE k='last'").toArray()[0];
-    return { total, today: days[6], days, last: last ? last.v : 0, now };
+    const now = Date.now(), today = dayOf(now), days = [];
+    for (let i = 6; i >= 0; i--) days.push(this.days.get(today - i) || 0);
+    return { total: this.total, today: days[6], days, last: this.last, now };
   }
 }
 
