@@ -12,6 +12,7 @@
 - `conv/remux.c`: كود التحويل بلغة C، مبني على مكتبات FFmpeg 7.1.6.
 - `conv/remux.js` و `conv/remux.wasm`: نسخة WebAssembly من `remux.c` مع FFmpeg.
 - `conv/build.sh`: يعيد بناء `remux.js` و `remux.wasm` (يحتاج Emscripten).
+- `counter/`: عدّاد المقاطع (Cloudflare Worker). يستقبل "+1" بس، بدون أي معلومات عن المقطع أو صاحبه.
 - `fonts/`: خطوط Readex Pro و Sora.
 
 ## التراخيص
