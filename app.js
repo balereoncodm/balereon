@@ -88,11 +88,15 @@ const ERR={novideo:'ما لقيت فيديو داخل هذا الملف.',bad:'�
 // page keeps almost no memory (iOS reloads pages that use a lot in the background).
 let wk=null;
 const stopWorker=()=>{if(wk){wk.terminate();wk=null}};
-const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=23');return wk};
+const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=24');return wk};
 
 $('file').addEventListener('click',e=>{e.target.value=''});
 $('file').addEventListener('change',async e=>{
- const f=e.target.files[0];job=null;src=null;$('info').classList.add('hidden');prog(-1);
+ const f=e.target.files[0];
+ // Leave no file in the field: Safari saves it with the tab, and when Safari is closed and
+ // opened again it tries to restore a file it may no longer read, which can crash the page.
+ e.target.value='';
+ job=null;src=null;$('info').classList.add('hidden');prog(-1);
  if(!f)return;
  $('pickL').classList.add('has');$('fName').textContent=f.name;$('fSize').textContent='\u2066'+size(f.size)+'\u2069';msg('أقرأ المقطع…','ok');
  let info;
