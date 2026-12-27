@@ -104,7 +104,7 @@ function analyse(d,moov){
 const size=b=>b>=1073741824?(b/1073741824).toFixed(2)+' GB':(b/1048576).toFixed(b<10485760?1:0)+' MB';
 const prog=v=>{$('prog').classList.toggle('hidden',v<0);if(v>=0){const p=Math.round(v*100);$('progF').style.width=p+'%';document.documentElement.style.setProperty('--p',v);$('progT').textContent=p+'%'}};
 const fmt=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-const ERR={novideo:'ما لقيت فيديو داخل هذا الملف.',bad:'الملف تالف أو ليس فيديو MP4/MOV.'};
+const ERR={cut:'المقطع ناقص، ما اكتمل تحميله أو نسخه. نزّله أو صدّره من جديد واختره هنا.',novideo:'ما لقيت فيديو داخل هذا الملف.',bad:'الملف تالف أو ليس فيديو MP4/MOV.'};
 
 const NOLOAD='المحوّل ما اشتغل. تأكد من النت، حدّث الصفحة وجرّب مرة ثانية.';
 
@@ -112,7 +112,7 @@ const NOLOAD='المحوّل ما اشتغل. تأكد من النت، حدّث 
 // page keeps almost no memory (iOS reloads pages that use a lot in the background).
 let wk=null;
 const stopWorker=()=>{if(wk){wk.terminate();wk=null}};
-const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=32');return wk};
+const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=33');return wk};
 
 $('file').addEventListener('click',e=>{e.target.value=''});
 $('file').addEventListener('change',async e=>{
@@ -127,6 +127,7 @@ $('file').addEventListener('change',async e=>{
  let info;
  try{
   const boxes=await topBoxes(f);const mb=boxes.find(b=>b.t==='moov');
+  if(boxes.some(b=>b.t==='mdat'&&b.o+b.sz>f.size))throw new Error('cut');
   if(!mb||mb.sz>268435456)throw new Error('bad');
   const d=new DataView((await bytes(f,mb.o,mb.o+mb.sz)).buffer);
   info=analyse(d,{t:'moov',o:0,p:mb.hd,e:mb.sz});
@@ -183,7 +184,7 @@ $('go').addEventListener('click',()=>{
 const COUNTER='https://balereon-counter.balereon.workers.dev';
 const num=n=>n.toLocaleString('en-US');
 const many=(n,a)=>n===1?a[0]:n===2?a[1]:n<=10?n+' '+a[2]:n+' '+a[0];
-let stat=null,statAt=0,asked=0;
+let stat=null,statAt=0,asked=0,askedAt=0;
 function ago(){
  const s=Math.max(0,(stat.now-stat.last+Date.now()-statAt)/1000),e=$('nLast');
  e.classList.toggle('hidden',!stat.last);e.classList.toggle('old',s>=3600);
@@ -191,7 +192,7 @@ function ago(){
   s<86400?many(Math.floor(s/3600),['ساعة','ساعتين','ساعات']):many(Math.floor(s/86400),['يوم','يومين','أيام'])));
 }
 async function stats(add){
- const mine=++asked;
+ const mine=++asked;askedAt=Date.now();
  try{
   const r=await fetch(COUNTER+(add?'/hit':'/'),{method:add?'POST':'GET',credentials:'omit',cache:'no-store',keepalive:!!add});
   if(!r.ok)return;
@@ -208,7 +209,8 @@ async function stats(add){
  }catch(e){}
 }
 stats();
-setInterval(()=>{if(stat&&!document.hidden){if(Date.now()-statAt>120000)stats();else ago()}},30000);
+const tick=()=>{if(document.hidden)return;if(Date.now()-askedAt>110000)stats();else if(stat)ago()};
+setInterval(tick,30000);document.addEventListener('visibilitychange',tick);
 
 // Saved copy of the site: see sw.js
 if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})});
