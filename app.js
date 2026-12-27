@@ -109,7 +109,7 @@ const ERR={novideo:'ما لقيت فيديو داخل هذا الملف.',bad:'�
 // page keeps almost no memory (iOS reloads pages that use a lot in the background).
 let wk=null;
 const stopWorker=()=>{if(wk){wk.terminate();wk=null}};
-const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=30');return wk};
+const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=31');return wk};
 
 $('file').addEventListener('click',e=>{e.target.value=''});
 $('file').addEventListener('change',async e=>{
@@ -170,10 +170,8 @@ $('go').addEventListener('click',()=>{
 });
 
 // Site counter (see counter/): a converted clip sends "+1" and nothing else about it.
-// The section appears once the total reaches SHOW_FROM; add ?stats to the address to see it earlier.
 // If the counter cannot be reached the section stays hidden and converting is not affected.
-const COUNTER='https://balereon-counter.balereon.workers.dev',SHOW_FROM=500;
-const early=new URLSearchParams(location.search).has('stats');
+const COUNTER='https://balereon-counter.balereon.workers.dev';
 const num=n=>n.toLocaleString('en-US');
 const many=(n,a)=>n===1?a[0]:n===2?a[1]:n<=10?n+' '+a[2]:n+' '+a[0];
 let stat=null,statAt=0;
@@ -195,7 +193,7 @@ async function stats(add){
   $('nWeek').replaceChildren(...d.days.map((n,i)=>{
    const c=document.createElement('div'),b=document.createElement('i');b.style.height=Math.max(4,Math.round(n/top*90))+'px';
    if(i===6)c.className='t';c.append(b,i===6?'اليوم':names[(wd+i+1)%7]);return c}));
-  ago();$('stats').classList.toggle('hidden',d.total<SHOW_FROM&&!early);
+  ago();$('stats').classList.remove('hidden');
  }catch(e){}
 }
 stats();
