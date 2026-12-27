@@ -35,15 +35,18 @@ let src=null,job=null;
 // What the page shows: 'idle' (pick a clip), 'work' (converting) or 'done'.
 const TXT={idle:[$('ttl').textContent,$('sub').textContent],
  work:['نجهّز مقطعك','ثواني ويصير جاهز.'],done:['مقطعك جاهز','احفظه، ثم شاركه من الصور لتيك توك.'],
- low:['مقطعك مو 60 فريم','التحويل ما يفيد إلا مقطع 60 فريم.']};
+ saved:['تم','الحين افتح الصور وشاركه لتيك توك.'],low:['مقطعك مو 60 فريم','']};
+const TICK='<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.8-5"/></svg>';
 const IDLE=$('ttl').innerHTML;
 function show(st){
  document.body.classList.toggle('on',st!=='idle');
  $('pickL').classList.toggle('hidden',st!=='idle');$('info').classList.toggle('hidden',st==='idle');
- $('noShare').classList.toggle('hidden',st!=='done'&&st!=='low');
+ $('noShare').classList.toggle('hidden',st==='idle'||st==='work');
+ document.body.classList.toggle('again',st==='saved');$('goT').textContent=st==='saved'?'احفظ مرة ثانية':'احفظ المقطع';
  if(st==='idle')$('ttl').innerHTML=IDLE;else $('ttl').textContent=TXT[st][0];
+ if(st==='saved')$('ttl').insertAdjacentHTML('beforeend',TICK);
  $('sub').textContent=TXT[st][1];
- document.documentElement.style.setProperty('--p',st==='done'?1:0);
+ document.documentElement.style.setProperty('--p',st==='done'||st==='saved'?1:0);
 }
 
 async function bytes(f,a,b){return new Uint8Array(await f.slice(a,b).arrayBuffer())}
@@ -106,7 +109,7 @@ const ERR={novideo:'ما لقيت فيديو داخل هذا الملف.',bad:'�
 // page keeps almost no memory (iOS reloads pages that use a lot in the background).
 let wk=null;
 const stopWorker=()=>{if(wk){wk.terminate();wk=null}};
-const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=27');return wk};
+const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=28');return wk};
 
 $('file').addEventListener('click',e=>{e.target.value=''});
 $('file').addEventListener('change',async e=>{
@@ -142,16 +145,16 @@ $('file').addEventListener('change',async e=>{
   const name=f.name.replace(/\.[^.]+$/,'')+'_60fps.mp4';
   job=new File([r.blob],name,{type:'video/mp4'});
   $('go').disabled=false;const low=info.fps&&info.fps<50;show(low?'low':'done');
-  if(low)msg('مقطعك '+Math.round(info.fps)+' فريم. صدّره من جديد بـ 60 فريم واختره هنا.','warn');
-  else msg('جاهز.','ok');
+  if(low)$('sub').textContent='هذا '+Math.round(info.fps)+' فريم. صدّره من جديد بـ 60 واختره هنا.';
+  msg(low?$('ttl').textContent+'. '+$('sub').textContent:'جاهز.','ok');
  };
  w.onerror=()=>{if(src===me){stopWorker();prog(-1);show('idle');msg('صار خطأ أثناء التحويل. حدّث الصفحة وجرّب مرة ثانية.','err')}};
  w.postMessage({file:f});
 });
 
 async function save(){
- try{await navigator.share({files:[job]});msg('تم ✓','ok')}
- catch(e){msg(e.name==='AbortError'?'ما انحفظ. اضغط "احفظ المقطع" مرة ثانية. إذا ما طلع لك "حفظ الفيديو"، فضّي مساحة في جوالك.':'ما قدر يحفظ. فضّي مساحة في جوالك وجرّب مرة ثانية.','warn')}
+ try{await navigator.share({files:[job]});show('saved');msg('تم ✓','ok')}
+ catch(e){msg(e.name==='AbortError'?'ما انحفظ. اضغط زر الحفظ مرة ثانية. إذا ما طلع لك "حفظ الفيديو"، فضّي مساحة في جوالك.':'ما قدر يحفظ. فضّي مساحة في جوالك وجرّب مرة ثانية.','warn')}
 }
 // Uploaded from inside TikTok, the saved clip gets a sound added and is spoiled; shared to
 // TikTok from Photos it does not. Explain that before the first save.
