@@ -64,6 +64,7 @@ function dur(d,at,v){return v?Number(d.getBigUint64(at)):d.getUint32(at)}
 
 function analyse(d,moov){
  const info={w:0,h:0,fps:0,sec:0,video:false};
+ const mv=one(d,moov,'mvhd'),mts=mv?d.getUint32(mv.p+(d.getUint8(mv.p)?20:12)):0;
  for(const tk of kids(d,moov.p,moov.e).filter(x=>x.t==='trak')){
   const md=one(d,tk,'mdia');const hd=one(d,md,'hdlr');const type=String.fromCharCode(...new Uint8Array(d.buffer,hd.p+8,4));
   if(type!=='vide'||info.video)continue;
@@ -74,6 +75,9 @@ function analyse(d,moov){
   info.w=Math.round(d.getUint32(th.e-8)/65536);info.h=Math.round(d.getUint32(th.e-4)/65536);
   if(d.getInt32(th.e-44)===0&&d.getInt32(th.e-40)!==0)[info.w,info.h]=[info.h,info.w];
   info.sec=ts?du/ts:0;info.fps=info.sec&&n?n/info.sec:0;info.video=true;
+  // A clip trimmed in Photos still holds the cut part: show the length that really plays.
+  const tv=d.getUint8(th.p),shown=mts?dur(d,th.p+(tv?28:20),tv)/mts:0;
+  if(shown>0&&shown<info.sec)info.sec=shown;
  }
  if(!info.video)throw new Error('novideo');
  return info;
@@ -88,7 +92,7 @@ const ERR={novideo:'ما لقيت فيديو داخل هذا الملف.',bad:'�
 // page keeps almost no memory (iOS reloads pages that use a lot in the background).
 let wk=null;
 const stopWorker=()=>{if(wk){wk.terminate();wk=null}};
-const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=24');return wk};
+const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=25');return wk};
 
 $('file').addEventListener('click',e=>{e.target.value=''});
 $('file').addEventListener('change',async e=>{
