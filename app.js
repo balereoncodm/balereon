@@ -32,6 +32,20 @@ if(inApp){
 
 let src=null,job=null;
 
+// What the page shows: 'idle' (pick a clip), 'work' (converting) or 'done'.
+const TXT={idle:[$('ttl').textContent,$('sub').textContent],
+ work:['نجهّز مقطعك','ثواني ويصير جاهز.'],done:['مقطعك جاهز','احفظه، ثم ارفعه من داخل تيك توك.'],
+ low:['مقطعك مو 60 فريم','التحويل ما يفيد إلا مقطع 60 فريم.']};
+const IDLE=$('ttl').innerHTML;
+function show(st){
+ document.body.classList.toggle('on',st!=='idle');
+ $('pickL').classList.toggle('hidden',st!=='idle');$('info').classList.toggle('hidden',st==='idle');
+ $('noShare').classList.toggle('hidden',st!=='done'&&st!=='low');
+ if(st==='idle')$('ttl').innerHTML=IDLE;else $('ttl').textContent=TXT[st][0];
+ $('sub').textContent=TXT[st][1];
+ document.documentElement.style.setProperty('--p',st==='done'?1:0);
+}
+
 async function bytes(f,a,b){return new Uint8Array(await f.slice(a,b).arrayBuffer())}
 
 async function topBoxes(f){
@@ -84,7 +98,7 @@ function analyse(d,moov){
 }
 
 const size=b=>b>=1073741824?(b/1073741824).toFixed(2)+' GB':(b/1048576).toFixed(b<10485760?1:0)+' MB';
-const prog=v=>{$('prog').classList.toggle('hidden',v<0);if(v>=0){const p=Math.round(v*100);$('progF').style.width=p+'%';$('progT').textContent=p+'%'}};
+const prog=v=>{$('prog').classList.toggle('hidden',v<0);if(v>=0){const p=Math.round(v*100);$('progF').style.width=p+'%';document.documentElement.style.setProperty('--p',v);$('progT').textContent=p+'%'}};
 const fmt=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const ERR={novideo:'ما لقيت فيديو داخل هذا الملف.',bad:'الملف تالف أو ليس فيديو MP4/MOV.'};
 
@@ -92,7 +106,7 @@ const ERR={novideo:'ما لقيت فيديو داخل هذا الملف.',bad:'�
 // page keeps almost no memory (iOS reloads pages that use a lot in the background).
 let wk=null;
 const stopWorker=()=>{if(wk){wk.terminate();wk=null}};
-const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=25');return wk};
+const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=26');return wk};
 
 $('file').addEventListener('click',e=>{e.target.value=''});
 $('file').addEventListener('change',async e=>{
@@ -100,9 +114,9 @@ $('file').addEventListener('change',async e=>{
  // Leave no file in the field: Safari saves it with the tab, and when Safari is closed and
  // opened again it tries to restore a file it may no longer read, which can crash the page.
  e.target.value='';
- job=null;src=null;$('info').classList.add('hidden');prog(-1);
+ stopWorker();job=null;src=null;show('idle');prog(-1);
  if(!f)return;
- $('pickL').classList.add('has');$('fName').textContent=f.name;$('fSize').textContent='\u2066'+size(f.size)+'\u2069';msg('أقرأ المقطع…','ok');
+ $('fName').textContent=f.name;$('fSize').textContent='\u2066'+size(f.size)+'\u2069';msg('أقرأ المقطع…','ok');
  let info;
  try{
   const boxes=await topBoxes(f);const mb=boxes.find(b=>b.t==='moov');
@@ -115,7 +129,7 @@ $('file').addEventListener('change',async e=>{
  $('sFps').textContent=info.fps?Math.round(info.fps):'–';
  $('sDur').textContent=info.sec?fmt(info.sec):'–';
  $('sOut').textContent=info.sec?fmt(info.sec*2):'–';
- $('info').classList.remove('hidden');
+ show('work');
  $('go').disabled=true;
  msg('أجهّز المقطع…','ok');prog(0);
  const me=src,w=newWorker();
@@ -124,23 +138,32 @@ $('file').addEventListener('change',async e=>{
   const r=ev.data;
   if(r.progress!==undefined){prog(r.progress);return}
   stopWorker();prog(-1);
-  if(r.error){msg('ما قدرت أحوّل هذا المقطع. جرّب المقطع الأصلي من الكاميرا.','err');return}
+  if(r.error){show('idle');msg('ما قدرت أحوّل هذا المقطع. جرّب المقطع الأصلي من الكاميرا.','err');return}
   const name=f.name.replace(/\.[^.]+$/,'')+'_60fps.mp4';
   job=new File([r.blob],name,{type:'video/mp4'});
-  $('go').disabled=false;
-  if(info.fps&&info.fps<50)msg('مقطعك '+Math.round(info.fps)+' إطار. الفائدة تجي من مقطع 60 إطار.','warn');
+  $('go').disabled=false;const low=info.fps&&info.fps<50;show(low?'low':'done');
+  if(low)msg('مقطعك '+Math.round(info.fps)+' فريم. صدّره من جديد بـ 60 فريم واختره هنا.','warn');
   else msg('جاهز.','ok');
  };
- w.onerror=()=>{if(src===me){stopWorker();prog(-1);msg('صار خطأ أثناء التحويل. حدّث الصفحة وجرّب مرة ثانية.','err')}};
+ w.onerror=()=>{if(src===me){stopWorker();prog(-1);show('idle');msg('صار خطأ أثناء التحويل. حدّث الصفحة وجرّب مرة ثانية.','err')}};
  w.postMessage({file:f});
 });
 
-$('go').addEventListener('click',async()=>{
+async function save(){
+ try{await navigator.share({files:[job]});msg('تم ✓','ok')}
+ catch(e){msg(e.name==='AbortError'?'ما انحفظ. اضغط "احفظ المقطع" مرة ثانية. إذا ما طلع لك "حفظ الفيديو"، فضّي مساحة في جوالك.':'ما قدر يحفظ. فضّي مساحة في جوالك وجرّب مرة ثانية.','warn')}
+}
+// Shared straight to TikTok, the clip gets a sound added and is spoiled, and a page cannot
+// remove apps from the share sheet: so explain what to pick, the first time.
+const how=$('how');let told=false;try{told=localStorage.getItem('balereon_save_seen')==='1'}catch(e){}
+$('howOk').addEventListener('click',()=>{told=true;try{localStorage.setItem('balereon_save_seen','1')}catch(e){}how.close();if(job)save()});
+how.addEventListener('click',e=>{if(e.target===how)how.close()});
+$('go').addEventListener('click',()=>{
  if(!src)return;
  if(!job){msg('لحظة، المقطع يتجهّز…','ok');return}
  if(!(navigator.canShare&&navigator.canShare({files:[job]}))){msg('متصفحك ما يدعم الحفظ. افتح الموقع في Safari على الآيفون.','err');return}
- try{await navigator.share({files:[job]});msg('تم ✓','ok')}
- catch(e){msg(e.name==='AbortError'?'ما انحفظ. اضغط "حوّل واحفظ" مرة ثانية. إذا ما طلع لك "حفظ الفيديو"، فضّي مساحة في جوالك.':'ما قدر يحفظ. فضّي مساحة في جوالك وجرّب مرة ثانية.','warn')}
+ if(!told&&how.showModal){how.showModal();return}
+ save();
 });
 
 // Saved copy of the site: see sw.js
