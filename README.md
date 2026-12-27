@@ -7,6 +7,7 @@
 ## المكونات
 
 - `index.html` و `app.js`: الواجهة.
+- `sw.js`: يحفظ نسخة من الموقع في الجهاز عشان يفتح حتى لو الاتصال ضعيف. رقم `V` فيه لازم يطابق `?v=` في `index.html` و `app.js`.
 - `conv/worker.js`: يشغّل التحويل في الخلفية ويبني الملف الناتج من أجزاء الملف الأصلي.
 - `conv/remux.c`: كود التحويل بلغة C، مبني على مكتبات FFmpeg 7.1.6.
 - `conv/remux.js` و `conv/remux.wasm`: نسخة WebAssembly من `remux.c` مع FFmpeg.

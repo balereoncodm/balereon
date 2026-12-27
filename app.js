@@ -88,7 +88,7 @@ const ERR={novideo:'ما لقيت فيديو داخل هذا الملف.',bad:'�
 // page keeps almost no memory (iOS reloads pages that use a lot in the background).
 let wk=null;
 const stopWorker=()=>{if(wk){wk.terminate();wk=null}};
-const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=22');return wk};
+const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=23');return wk};
 
 $('file').addEventListener('click',e=>{e.target.value=''});
 $('file').addEventListener('change',async e=>{
@@ -134,4 +134,7 @@ $('go').addEventListener('click',async()=>{
  try{await navigator.share({files:[job]});msg('تم ✓','ok')}
  catch(e){msg(e.name==='AbortError'?'ما انحفظ. اضغط "حوّل واحفظ" مرة ثانية. إذا ما طلع لك "حفظ الفيديو"، فضّي مساحة في جوالك.':'ما قدر يحفظ. فضّي مساحة في جوالك وجرّب مرة ثانية.','warn')}
 });
+
+// Saved copy of the site: see sw.js
+if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})});
 }
