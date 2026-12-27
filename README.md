@@ -11,6 +11,7 @@
 - `conv/remux.c`: كود التحويل بلغة C، مبني على مكتبات FFmpeg 7.1.6.
 - `conv/remux.js` و `conv/remux.wasm`: نسخة WebAssembly من `remux.c` مع FFmpeg.
 - `conv/build.sh`: يعيد بناء `remux.js` و `remux.wasm` (يحتاج Emscripten).
+- `color/worker.js`: خيار "ألوان وتحسين تلقائي" (مقفول افتراضياً). يعيد ترميز الصورة داخل الجهاز ويترك الصوت كما هو، ثم يمر المقطع على التحويل العادي.
 - `fonts/`: خطوط IBM Plex Sans Arabic و Sora.
 
 ## التراخيص
