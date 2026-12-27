@@ -34,7 +34,7 @@ let src=null,job=null;
 
 // What the page shows: 'idle' (pick a clip), 'work' (converting) or 'done'.
 const TXT={idle:[$('ttl').textContent,$('sub').textContent],
- work:['نجهّز مقطعك','ثواني ويصير جاهز.'],done:['مقطعك جاهز','احفظه، ثم ارفعه من داخل تيك توك.'],
+ work:['نجهّز مقطعك','ثواني ويصير جاهز.'],done:['مقطعك جاهز','احفظه، ثم شاركه من الصور لتيك توك.'],
  low:['مقطعك مو 60 فريم','التحويل ما يفيد إلا مقطع 60 فريم.']};
 const IDLE=$('ttl').innerHTML;
 function show(st){
@@ -106,7 +106,7 @@ const ERR={novideo:'ما لقيت فيديو داخل هذا الملف.',bad:'�
 // page keeps almost no memory (iOS reloads pages that use a lot in the background).
 let wk=null;
 const stopWorker=()=>{if(wk){wk.terminate();wk=null}};
-const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=26');return wk};
+const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=27');return wk};
 
 $('file').addEventListener('click',e=>{e.target.value=''});
 $('file').addEventListener('change',async e=>{
@@ -153,10 +153,10 @@ async function save(){
  try{await navigator.share({files:[job]});msg('تم ✓','ok')}
  catch(e){msg(e.name==='AbortError'?'ما انحفظ. اضغط "احفظ المقطع" مرة ثانية. إذا ما طلع لك "حفظ الفيديو"، فضّي مساحة في جوالك.':'ما قدر يحفظ. فضّي مساحة في جوالك وجرّب مرة ثانية.','warn')}
 }
-// Shared straight to TikTok, the clip gets a sound added and is spoiled, and a page cannot
-// remove apps from the share sheet: so explain what to pick, the first time.
-const how=$('how');let told=false;try{told=localStorage.getItem('balereon_save_seen')==='1'}catch(e){}
-$('howOk').addEventListener('click',()=>{told=true;try{localStorage.setItem('balereon_save_seen','1')}catch(e){}how.close();if(job)save()});
+// Uploaded from inside TikTok, the saved clip gets a sound added and is spoiled; shared to
+// TikTok from Photos it does not. Explain that before the first save.
+const how=$('how');let told=false;try{told=localStorage.getItem('balereon_publish_seen')==='1'}catch(e){}
+$('howOk').addEventListener('click',()=>{told=true;try{localStorage.setItem('balereon_publish_seen','1')}catch(e){}how.close();if(job)save()});
 how.addEventListener('click',e=>{if(e.target===how)how.close()});
 $('go').addEventListener('click',()=>{
  if(!src)return;

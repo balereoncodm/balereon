@@ -9,7 +9,7 @@
 <meta name="color-scheme" content="dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<link rel="stylesheet" href="fonts/fonts.css?v=26">
+<link rel="stylesheet" href="fonts/fonts.css?v=27">
 <style>
 :root{color-scheme:dark;--ink:#f4f6fa;--mute:#98a3b7;--soft:#8490a5;--acc:#3d86ff;--ice:#7fb0ff;--ok:#5fe0ae;--warn:#ffc65c;--err:#ff8585;--num:Sora,system-ui,sans-serif;--p:0}
 *{box-sizing:border-box;min-width:0}
@@ -139,7 +139,7 @@ dialog .go{margin-top:22px}
     <div class="stat hi"><span>بعد التحويل</span><strong id="sOut">–</strong></div>
    </div>
    <div class="prog hidden" id="prog"><div class="track"><div class="fill" id="progF"></div></div><em id="progT">0%</em></div>
-   <p class="warnbox hidden" id="noShare"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.8 20h18.4zM12 10v4.5M12 17.3v.1"/></svg><span>اختر <b>"حفظ الفيديو"</b>، ولا تشاركه لتيك توك مباشرة لأنه يحط عليه ساوند ويخربه.</span></p>
+   <p class="warnbox hidden" id="noShare"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.8 20h18.4zM12 10v4.5M12 17.3v.1"/></svg><span>بعد الحفظ، <b>شاركه من الصور لتيك توك</b>. لا ترفعه من داخل تيك توك لأنه يحط عليه ساوند ويخربه.</span></p>
    <button class="go" id="go" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg><span>احفظ المقطع</span></button>
   </div>
   <div class="msg" id="msg" role="status"></div>
@@ -160,7 +160,7 @@ dialog .go{margin-top:22px}
  </div>
 </section>
 </main>
-<footer>© <b>Balereon</b> · <bdi dir="ltr">v26</bdi></footer>
+<footer>© <b>Balereon</b> · <bdi dir="ltr">v27</bdi></footer>
 
 <dialog id="req" aria-labelledby="reqT">
  <h2 id="reqT">قبل ما تبدأ</h2>
@@ -169,21 +169,22 @@ dialog .go{margin-top:22px}
   <li><span><b>صدّر مقطعك 60 فريم</b><span>خلّص القص والألوان والصوت أول، والتحويل آخر خطوة.</span></span></li>
   <li><span><b>اختره هنا واحفظه في الصور</b><span>من القائمة اختر "حفظ الفيديو". خلّ في جوالك مساحة أكبر من حجم المقطع.</span></span></li>
   <li><span><b>بيظهر بطيء في الصور</b><span>وبضعف المدة. هذا طبيعي.</span></span></li>
-  <li><span><b>افتح تيك توك وارفعه من الألبوم</b><span>بدون أي تعديل. لا تشاركه لتيك توك مباشرة، لأنه يحط عليه ساوند ويخربه.</span></span></li>
+  <li><span><b>شاركه من الصور لتيك توك</b><span>افتح المقطع في الصور، اضغط زر المشاركة واختر تيك توك. لا ترفعه من داخل تيك توك، لأنه يحط عليه ساوند ويخربه.</span></span></li>
  </ol>
  <button class="go" id="reqOk" type="button">فهمت</button>
 </dialog>
 
 <dialog id="how" aria-labelledby="howT">
- <h2 id="howT">بتطلع لك قائمة</h2>
- <p>اختر منها الحفظ بس، وبعدها ارفعه من تيك توك.</p>
+ <h2 id="howT">كيف تنشره صح</h2>
+ <p>عشان ما يحط تيك توك ساوند على مقطعك.</p>
  <div class="pick2">
-  <div class="y"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.8-5"/></svg><p><b>اختر "حفظ الفيديو"</b><span>ثم افتح تيك توك وارفعه من الألبوم.</span></p></div>
-  <div class="no"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg><p><b>لا تختار تيك توك من القائمة</b><span>يحط على مقطعك ساوند تلقائي ويخربه.</span></p></div>
+  <div class="y"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg><p><b>الحين اختر "حفظ الفيديو"</b><span>من القائمة اللي بتطلع لك.</span></p></div>
+  <div class="y"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4M7 11H5v10h14V11h-2"/></svg><p><b>بعدها شاركه من الصور</b><span>افتح المقطع في الصور، اضغط زر المشاركة، واختر تيك توك.</span></p></div>
+  <div class="no"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg><p><b>لا ترفعه من داخل تيك توك</b><span>يحط عليه ساوند تلقائي ويخربه.</span></p></div>
  </div>
  <button class="go" id="howOk" type="button">تمام، افتح القائمة</button>
 </dialog>
 
-<script src="app.js?v=26"></script>
+<script src="app.js?v=27"></script>
 </body>
 </html>
