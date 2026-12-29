@@ -35,14 +35,15 @@ let src=null,job=null,pick=0;
 // What the page shows: 'idle' (pick a clip), 'work' (converting) or 'done'.
 const TXT={idle:[$('ttl').textContent,$('sub').textContent],
  work:['نجهّز مقطعك','ثواني ويصير جاهز.'],done:['مقطعك جاهز','احفظه، ثم شاركه من الصور لتيك توك.'],
+ look:['شوف الألوان','اضغط الصورة وقارن، وإذا عجبتك طبّقها.'],color:['نلوّن مقطعك','خلّ الصفحة مفتوحة والشاشة شغالة لين يخلص.'],
  saved:['تم','الحين افتح الصور وشاركه لتيك توك.'],low:['مقطعك مو 60 فريم','']};
 const TICK='<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.8-5"/></svg>';
 const IDLE=$('ttl').innerHTML;
 function show(st){
  document.body.classList.toggle('on',st!=='idle');
  $('pickL').classList.toggle('hidden',st!=='idle');$('info').classList.toggle('hidden',st==='idle');
- $('noShare').classList.toggle('hidden',st==='idle'||st==='work');
- document.body.classList.toggle('again',st==='saved');$('goT').textContent=st==='saved'?'احفظ مرة ثانية':'احفظ المقطع';
+ $('noShare').classList.toggle('hidden',['idle','work','look','color'].includes(st));$('fx').classList.toggle('hidden',st==='idle'||st==='work');
+ document.body.classList.toggle('look',st==='look'||st==='color');document.body.classList.toggle('again',st==='saved');$('goT').textContent=st==='saved'?'احفظ مرة ثانية':st==='look'||st==='color'?'طبّق الألوان':'احفظ المقطع';
  if(st==='idle')$('ttl').innerHTML=IDLE;else $('ttl').textContent=TXT[st][0];
  if(st==='saved')$('ttl').insertAdjacentHTML('beforeend',TICK);
  $('sub').textContent=TXT[st][1];
@@ -110,9 +111,81 @@ const NOLOAD='المحوّل ما اشتغل. تأكد من النت، حدّث 
 
 // The converter runs only while a clip is being prepared, then it is closed so the
 // page keeps almost no memory (iOS reloads pages that use a lot in the background).
+const V='34';
 let wk=null;
 const stopWorker=()=>{if(wk){wk.terminate();wk=null}};
-const newWorker=()=>{stopWorker();wk=new Worker('conv/worker.js?v=33');return wk};
+const outName=f=>f.name.replace(/\.[^.]+$/,'')+'_60fps.mp4';
+function convert(file,name,onprog){
+ stopWorker();const w=wk=new Worker('conv/worker.js?v='+V);
+ return new Promise((ok,no)=>{
+  w.onmessage=({data:r})=>{
+   if(r.progress!==undefined){onprog(r.progress);return}
+   if(wk===w)stopWorker();
+   r.error?no(new Error(r.error==='load'?'load':'convert')):ok(new File([r.blob],name,{type:'video/mp4'}));
+  };
+  w.onerror=()=>{if(wk===w)stopWorker();no(new Error('load'))};
+  w.postMessage({file});
+ });
+}
+
+/* ---------- colours, off unless switched on: color/worker.js ---------- */
+const FX_ERR={hdr:'مقطعك HDR، والألوان تشتغل على المقاطع العادية (SDR) بس. احفظه بدونها.',
+ support:'جهازك ما يدعم الألوان. تحتاج iOS 17 أو أحدث. احفظ المقطع بدونها.',
+ codec:'جهازك ما يقدر يقرأ ترميز هذا المقطع عشان يلوّنه. احفظه بدونها.',
+ fmt:'الألوان ما تدعم هذا النوع من الملفات. احفظ المقطع بدونها.',
+ other:'ما اكتمل التلوين. قفل التطبيقات الثانية وجرّب مرة ثانية، أو احفظ المقطع بدون ألوان.'};
+const FX_OK=typeof VideoDecoder==='function'&&typeof VideoEncoder==='function'&&typeof OffscreenCanvas==='function';
+let fx=null,plain=null,lock=null; // fx: {w,before,after,rot,side,running}; plain: the clip without colours
+const unlock=()=>{if(lock){lock.release().catch(()=>{});lock=null}};
+const stopFx=()=>{if(fx){if(fx.w)fx.w.terminate();if(fx.running)stopWorker();fx=null}unlock()};
+function paint(){
+ const b=fx&&(fx.side?fx.after:fx.before);if(!b)return;
+ const c=$('cv'),t=fx.rot%2,x=c.getContext('2d');
+ c.width=t?b.height:b.width;c.height=t?b.width:b.height;
+ x.translate(c.width/2,c.height/2);x.rotate(fx.rot*Math.PI/2);x.drawImage(b,-b.width/2,-b.height/2);
+ $('vTag').textContent=fx.side?'بعد':'قبل';$('view').classList.remove('hidden');
+}
+// The clip without colours is ready since the start, so switching off is instant.
+function fxOff(){
+ stopFx();prog(-1);$('fxOn').checked=false;$('view').classList.add('hidden');job=plain;$('go').disabled=!job;ready();
+}
+function fxFail(code){fxOff();msg(FX_ERR[code]||FX_ERR.other,'warn')}
+function ready(){
+ const f=src.info.fps,low=f&&(f<50||f>70);show(low?'low':'done');
+ if(low)$('sub').textContent='هذا '+Math.round(f)+' فريم. صدّره من جديد بـ 60 واختره هنا.';
+ msg(low?$('ttl').textContent+'. '+$('sub').textContent:'جاهز.','ok');
+ return !low;
+}
+$('fxOn').addEventListener('change',e=>{
+ if(!src||!plain){e.target.checked=false;return}
+ if(!e.target.checked){fxOff();return}
+ if(!FX_OK){fxFail('support');return}
+ stopFx();job=null;show('look');$('go').disabled=true;msg('أجهّز المعاينة…','ok');
+ const me=src,w=new Worker('color/worker.js?v='+V);
+ fx={w,before:null,after:null,rot:0,side:true,running:false};const my=fx;
+ w.onerror=()=>{if(fx===my)fxFail('other')};
+ w.onmessage=async({data:r})=>{
+  if(fx!==my)return;
+  if(r.error){fxFail(r.error);return}
+  if(r.open){my.before=r.before;my.after=r.after;my.rot=r.rot;paint();$('go').disabled=false;msg('المعاينة جاهزة.','ok');return}
+  if(r.progress!==undefined){prog(r.progress*.97);return}
+  if(!r.done)return;
+  w.terminate();my.w=null; // frees the memory before the last step
+  try{
+   const out=await convert(new File([r.done],'in.mp4',{type:'video/mp4'}),outName(me.f),p=>{if(fx===my)prog(.97+p*.03)});
+   if(fx!==my)return;
+   my.running=false;unlock();job=out;prog(-1);$('go').disabled=false;ready();
+  }catch(x){if(fx===my)fxFail('other')}
+ };
+ w.postMessage({open:{file:me.f,moov:me.moov,hd:me.hd}});
+});
+$('view').addEventListener('click',()=>{if(fx){fx.side=!fx.side;paint()}});
+function applyFx(){
+ if(!fx.after||fx.running)return;
+ fx.running=true;show('color');$('go').disabled=true;prog(0);msg('ألوّن المقطع…','ok');const my=fx;
+ if(navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{if(fx===my&&my.running&&!lock)lock=l;else l.release()}).catch(()=>{});
+ fx.w.postMessage({run:{amount:1}});
+}
 
 $('file').addEventListener('click',e=>{e.target.value=''});
 $('file').addEventListener('change',async e=>{
@@ -121,19 +194,19 @@ $('file').addEventListener('change',async e=>{
  // opened again it tries to restore a file it may no longer read, which can crash the page.
  e.target.value='';
  const mine=++pick; // a newer choice cancels this one
- stopWorker();job=null;src=null;show('idle');prog(-1);
+ stopFx();stopWorker();job=plain=src=null;$('fxOn').checked=false;$('view').classList.add('hidden');show('idle');prog(-1);
  if(!f)return;
  $('fName').textContent=f.name;$('fSize').textContent='\u2066'+size(f.size)+'\u2069';msg('أقرأ المقطع…','ok');
- let info;
+ let info,moov,hd;
  try{
   const boxes=await topBoxes(f);const mb=boxes.find(b=>b.t==='moov');
   if(boxes.some(b=>b.t==='mdat'&&b.o+b.sz>f.size))throw new Error('cut');
   if(!mb||mb.sz>268435456)throw new Error('bad');
-  const d=new DataView((await bytes(f,mb.o,mb.o+mb.sz)).buffer);
+  moov=(await bytes(f,mb.o,mb.o+mb.sz)).buffer;hd=mb.hd;const d=new DataView(moov);
   info=analyse(d,{t:'moov',o:0,p:mb.hd,e:mb.sz});
  }catch(err){if(mine===pick)msg(ERR[err.message]||'ما قدرت أقرأ هذا الملف. تأكد إنه فيديو MP4 أو MOV.','err');return}
  if(mine!==pick)return;
- src={f,info};
+ src={f,info,moov,hd};
  $('sRes').textContent=info.w+'×'+info.h;
  $('sFps').textContent=info.fps?Math.round(info.fps):'–';
  $('sDur').textContent=info.sec?fmt(info.sec):'–';
@@ -141,21 +214,16 @@ $('file').addEventListener('change',async e=>{
  show('work');
  $('go').disabled=true;
  msg('أجهّز المقطع…','ok');prog(0);
- const me=src,w=newWorker();
- w.onmessage=ev=>{
+ const me=src;
+ try{
+  const out=await convert(f,outName(f),p=>{if(src===me)prog(p)});
   if(src!==me)return;
-  const r=ev.data;
-  if(r.progress!==undefined){prog(r.progress);return}
-  stopWorker();prog(-1);
-  if(r.error){show('idle');msg(r.error==='load'?NOLOAD:'ما قدرت أحوّل هذا المقطع. جرّب المقطع الأصلي من الكاميرا.','err');return}
-  const name=f.name.replace(/\.[^.]+$/,'')+'_60fps.mp4';
-  job=new File([r.blob],name,{type:'video/mp4'});
-  $('go').disabled=false;const low=info.fps&&(info.fps<50||info.fps>70);show(low?'low':'done');if(!low)stats(true);
-  if(low)$('sub').textContent='هذا '+Math.round(info.fps)+' فريم. صدّره من جديد بـ 60 واختره هنا.';
-  msg(low?$('ttl').textContent+'. '+$('sub').textContent:'جاهز.','ok');
- };
- w.onerror=()=>{if(src===me){stopWorker();prog(-1);show('idle');msg(NOLOAD,'err')}};
- w.postMessage({file:f});
+  job=plain=out;prog(-1);$('go').disabled=false;
+  if(ready())stats(true);
+ }catch(err){
+  if(src!==me)return;
+  prog(-1);show('idle');msg(err.message==='load'?NOLOAD:'ما قدرت أحوّل هذا المقطع. جرّب المقطع الأصلي من الكاميرا.','err');
+ }
 });
 
 let saving=false;
@@ -173,6 +241,7 @@ $('howOk').addEventListener('click',()=>{told=true;try{localStorage.setItem('bal
 how.addEventListener('click',e=>{if(e.target===how)how.close()});
 $('go').addEventListener('click',()=>{
  if(!src)return;
+ if(!job&&fx){applyFx();return}
  if(!job){msg('لحظة، المقطع يتجهّز…','ok');return}
  if(!(navigator.canShare&&navigator.canShare({files:[job]}))){msg('متصفحك ما يدعم الحفظ. افتح الموقع في Safari على الآيفون.','err');return}
  if(!told&&how.showModal){how.showModal();return}
