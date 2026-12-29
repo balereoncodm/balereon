@@ -87,7 +87,7 @@ function parse(d,mv){
  v.desc=c;
  const pa=sub.find(x=>x.t==='pasp');v.pasp=pa?raw(d,pa):null;
  const co=sub.find(x=>x.t==='colr');
- if(co&&cc(d,co.p)==='nclx'){const tr=d.getUint16(co.p+6);if(tr===16||tr===18)fail('hdr')}
+ if(co&&/^ncl[xc]$/.test(cc(d,co.p))){const tr=d.getUint16(co.p+6);if(tr===16||tr===18)fail('hdr')}
  if(sub.some(x=>x.t==='dvcC'||x.t==='dvvC'))fail('hdr');
  v.rot=(Math.round(Math.atan2(d.getInt32(v.th.e-40),d.getInt32(v.th.e-44))*2/Math.PI)+4)%4;
  return out;
@@ -159,7 +159,7 @@ function Grader(w,h,out){
  const pw=Math.ceil(w/4),ph=h*3/2;
  const pack=out?{pr:prog(PACK),mid:tex(w,h),end:tex(pw,ph),buf:new Uint8Array(pw*4*ph)}:null;
  if(pack){gl.useProgram(pack.pr);gl.uniform2f(gl.getUniformLocation(pack.pr,'sz'),w,h)}
- const inp=tex();let two=null;
+ const inp=tex();let two=null,first=true;
  const sw=Math.max(8,Math.round(w/8)),sh=Math.max(8,Math.round(h/8)),A=tex(sw,sh),B=tex(sw,sh);
  const small=prog(SMALL),blur=prog(BLUR),U=(p,n)=>gl.getUniformLocation(p,n);
  gl.useProgram(small);gl.uniform2f(U(small,'px'),1/w,1/h);
@@ -171,7 +171,8 @@ function Grader(w,h,out){
   amount(x){gl.useProgram(pr);gl.uniform1f(U(pr,'amount'),x)},
   draw(img){
    gl.bindTexture(gl.TEXTURE_2D,inp.x);
-   if(!two){try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img)}catch(e){two=new OffscreenCanvas(w,h).getContext('2d')}}
+   if(!two){try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);if(first&&gl.getError())throw 0}catch(e){two=new OffscreenCanvas(w,h).getContext('2d')}}
+   first=false;
    if(two){two.drawImage(img,0,0,w,h);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,two.canvas)}
    pass(small,A,inp);go();
    pass(blur,B,A);gl.uniform2f(dir,1/sw,0);go();

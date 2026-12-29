@@ -111,7 +111,7 @@ const NOLOAD='المحوّل ما اشتغل. تأكد من النت، حدّث 
 
 // The converter runs only while a clip is being prepared, then it is closed so the
 // page keeps almost no memory (iOS reloads pages that use a lot in the background).
-const V='34';
+const V='35';
 let wk=null;
 const stopWorker=()=>{if(wk){wk.terminate();wk=null}};
 const outName=f=>f.name.replace(/\.[^.]+$/,'')+'_60fps.mp4';
@@ -137,6 +137,13 @@ const FX_ERR={hdr:'مقطعك HDR، والألوان تشتغل على المق�
 const FX_OK=typeof VideoDecoder==='function'&&typeof VideoEncoder==='function'&&typeof OffscreenCanvas==='function';
 let fx=null,plain=null,lock=null; // fx: {w,before,after,rot,side,running}; plain: the clip without colours
 const unlock=()=>{if(lock){lock.release().catch(()=>{});lock=null}};
+const awake=()=>{if(navigator.wakeLock&&fx&&fx.running&&!lock){const my=fx;navigator.wakeLock.request('screen').then(l=>{
+ if(fx!==my||!my.running||lock){l.release();return}
+ lock=l;l.addEventListener('release',()=>{if(lock===l)lock=null})}).catch(()=>{})}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)awake()});
+// iOS can stop the video hardware (e.g. after leaving Safari) without reporting it: if nothing
+// moves for 25 s while the page is on screen, say so instead of waiting forever.
+setInterval(()=>{if(fx&&fx.w&&!document.hidden&&(fx.running||!fx.after)&&++fx.idle>25)fxFail('other')},1000);
 const stopFx=()=>{if(fx){if(fx.w)fx.w.terminate();if(fx.running)stopWorker();fx=null}unlock()};
 function paint(){
  const b=fx&&(fx.side?fx.after:fx.before);if(!b)return;
@@ -162,10 +169,11 @@ $('fxOn').addEventListener('change',e=>{
  if(!FX_OK){fxFail('support');return}
  stopFx();job=null;show('look');$('go').disabled=true;msg('أجهّز المعاينة…','ok');
  const me=src,w=new Worker('color/worker.js?v='+V);
- fx={w,before:null,after:null,rot:0,side:true,running:false};const my=fx;
+ fx={w,before:null,after:null,rot:0,side:true,running:false,idle:0};const my=fx;
  w.onerror=()=>{if(fx===my)fxFail('other')};
  w.onmessage=async({data:r})=>{
   if(fx!==my)return;
+  my.idle=0;
   if(r.error){fxFail(r.error);return}
   if(r.open){my.before=r.before;my.after=r.after;my.rot=r.rot;paint();$('go').disabled=false;msg('المعاينة جاهزة.','ok');return}
   if(r.progress!==undefined){prog(r.progress*.97);return}
@@ -182,8 +190,7 @@ $('fxOn').addEventListener('change',e=>{
 $('view').addEventListener('click',()=>{if(fx){fx.side=!fx.side;paint()}});
 function applyFx(){
  if(!fx.after||fx.running)return;
- fx.running=true;show('color');$('go').disabled=true;prog(0);msg('ألوّن المقطع…','ok');const my=fx;
- if(navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{if(fx===my&&my.running&&!lock)lock=l;else l.release()}).catch(()=>{});
+ fx.running=true;show('color');$('go').disabled=true;prog(0);msg('ألوّن المقطع…','ok');fx.idle=0;awake();
  fx.w.postMessage({run:{amount:1}});
 }
 
