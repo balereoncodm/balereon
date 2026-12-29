@@ -112,6 +112,16 @@ function assemble(file) {
   for (var k = 0; k < tracks.length; k++) {
     var src = job.pkts[k], tr = tracks[k];
     if (!src) continue; // track made by the muxer itself (e.g. timecode): its bytes are in the writes
+    if (tr.fixed) { // e.g. uncompressed sound: a packet holds many samples, so place it by chunk
+      var ci = -1, co = 0, left = 0;
+      for (i = 0; i < src.length; i += 2) {
+        while (!left && ++ci < tr.length) { co = tr[ci][0]; left = tr[ci][1]; }
+        if (left < src[i + 1]) throw new Error('size ' + k + ':' + i);
+        list.push([co, src[i], src[i + 1]]); co += src[i + 1]; left -= src[i + 1];
+      }
+      if (left || ci < tr.length - 1) throw new Error('count ' + k);
+      continue;
+    }
     if (tr.length * 2 !== src.length) throw new Error('count ' + k);
     for (i = 0; i < tr.length; i++) {
       if (tr[i][1] !== src[2 * i + 1]) throw new Error('size ' + k + ':' + i);
@@ -159,18 +169,20 @@ function parseMoov(u, base) {
     var kids = boxes(stbl.s, stbl.e);
     var stsz = one(kids, 'stsz'), stsc = one(kids, 'stsc'), stco = one(kids, 'stco'), co64 = one(kids, 'co64');
     var fixed = d.getUint32(stsz.s + 4), n = d.getUint32(stsz.s + 8), sizes = [], i;
-    for (i = 0; i < n; i++) sizes.push(fixed || d.getUint32(stsz.s + 12 + 4 * i));
+    if (!fixed) for (i = 0; i < n; i++) sizes.push(d.getUint32(stsz.s + 12 + 4 * i));
     var offs = [], c = stco || co64, nc = d.getUint32(c.s + 4);
     for (i = 0; i < nc; i++) offs.push(stco ? d.getUint32(c.s + 8 + 4 * i) : d.getUint32(c.s + 8 + 8 * i) * 4294967296 + d.getUint32(c.s + 12 + 8 * i));
     var ne = d.getUint32(stsc.s + 4), ent = [];
     for (i = 0; i < ne; i++) ent.push([d.getUint32(stsc.s + 8 + 12 * i), d.getUint32(stsc.s + 12 + 12 * i)]);
     var res = [], si = 0, ei = 0, per = 0;
+    res.fixed = fixed > 0; // then one entry per chunk, not per sample
     for (var ch = 1; ch <= nc; ch++) {
       while (ei < ent.length && ent[ei][0] <= ch) per = ent[ei++][1];
       var o = offs[ch - 1];
+      if (fixed) { var cnt = Math.min(per, n - si); if (cnt > 0) res.push([o, cnt * fixed]); si += cnt; continue; }
       for (var j = 0; j < per && si < n; j++, si++) { res.push([o, sizes[si]]); o += sizes[si]; }
     }
-    if (res.length !== n) throw new Error('stsc');
+    if (si !== n) throw new Error('stsc');
     out.push(res);
   });
   return out;
