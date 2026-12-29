@@ -24,18 +24,23 @@ onmessage = function (e) { if (ready) go(e.data); else pending = e.data; };
 
 // Reads the clip in large blocks: thousands of small reads are slow on phones. The bytes handed
 // to FFmpeg are the same. What has been read so far is the real progress, from the first byte.
-var BLOCK = 1048576;
+// A few blocks are kept, because picture and sound can sit far apart in the file and FFmpeg
+// goes back and forth between them.
+var BLOCK = 1048576, KEEP = 6;
 function reader(file) {
-  var fr = new FileReaderSync(), at = 0, blk = new Uint8Array(0), sum = 0;
+  var fr = new FileReaderSync(), blocks = [], sum = 0;
   return function (stream, buf, off, len, pos) {
     if (pos >= file.size) return 0;
-    var n = Math.min(len, file.size - pos);
-    if (pos < at || pos + n > at + blk.length) {
-      blk = new Uint8Array(0);
-      blk = new Uint8Array(fr.readAsArrayBuffer(file.slice(pos, pos + Math.max(BLOCK, n)))); at = pos;
-      n = Math.min(n, blk.length);
+    var n = Math.min(len, file.size - pos), i = 0, b;
+    while (i < blocks.length && (pos < blocks[i].at || pos + n > blocks[i].at + blocks[i].d.length)) i++;
+    if (i < blocks.length) b = blocks.splice(i, 1)[0];
+    else {
+      if (blocks.length >= KEEP) blocks.pop();
+      b = { at: pos, d: new Uint8Array(fr.readAsArrayBuffer(file.slice(pos, pos + Math.max(BLOCK, n)))) };
+      n = Math.min(n, b.d.length);
     }
-    buf.set(blk.subarray(pos - at, pos - at + n), off);
+    blocks.unshift(b); // most recently used first
+    buf.set(b.d.subarray(pos - b.at, pos - b.at + n), off);
     sum += n;
     var now = Date.now();
     if (now - job.last > 60) { job.last = now; postMessage({ progress: Math.min(0.99, sum / file.size) }); }

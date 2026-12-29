@@ -237,11 +237,12 @@ async function open(m){
 /* ---------- writing the MP4 ---------- */
 const enc=s=>Uint8Array.from(s,c=>c.charCodeAt(0));
 function join(a){let n=0;for(const x of a)n+=x.length;const r=new Uint8Array(n);n=0;for(const x of a){r.set(x,n);n+=x.length}return r}
-const w32=(...a)=>{const r=new Uint8Array(a.length*4),d=new DataView(r.buffer);a.forEach((x,i)=>d.setUint32(i*4,x>>>0));return r};
+const w32=(...a)=>l32(a); // long lists go to l32: Safari allows 65536 arguments in a call
+const l32=a=>{const r=new Uint8Array(a.length*4),d=new DataView(r.buffer);a.forEach((x,i)=>d.setUint32(i*4,x>>>0));return r};
 const w16=(...a)=>{const r=new Uint8Array(a.length*2),d=new DataView(r.buffer);a.forEach((x,i)=>d.setUint16(i*2,x));return r};
 const box=(t,...a)=>{const b=join(a);return join([w32(b.length+8),enc(t),b])};
 const runs=a=>{const r=[];for(const x of a){if(r.length&&r[r.length-1]===x)r[r.length-2]++;else r.push(1,x)}return r};
-const stcoBox=o=>o.some(x=>x>4294967295)?box('co64',w32(0,o.length),w32(...o.flatMap(x=>[Math.floor(x/4294967296),x%4294967296]))):box('stco',w32(0,o.length,...o));
+const stcoBox=o=>o.some(x=>x>4294967295)?box('co64',w32(0,o.length),l32(o.flatMap(x=>[Math.floor(x/4294967296),x%4294967296]))):box('stco',w32(0,o.length),l32(o));
 
 // Copies a box tree, replacing or dropping the children that fn answers for.
 function rebuild(d,b,fn){
@@ -262,7 +263,23 @@ function minEdit(d,b){
  for(let i=0;i<n;i++){const x=v?Number(d.getBigInt64(b.p+8+i*20+8)):d.getInt32(b.p+8+i*12+4);if(x>=0)m=Math.min(m,x)}
  return m===Infinity?0:m;
 }
-function mux(o){
+// The sound of a clip lies in thousands of small pieces between the pictures. They are gathered
+// into a few blobs, as a file made of very many pieces slows the browser down.
+async function gather(list){
+ const {file}=S,out=[];let buf=[],n=0;
+ for(let i=0;i<list.length;){
+  const a=list[i].off;let e=a+list[i].len,j=i+1;
+  while(j<list.length&&list[j].off>=e&&list[j].off-e<262144&&list[j].off+list[j].len-a<=4194304){e=list[j].off+list[j].len;j++}
+  if(e>file.size)fail('fmt');
+  const data=new Uint8Array(await file.slice(a,e).arrayBuffer());
+  if(data.length<e-a)fail('fmt');
+  for(;i<j;i++){const x=list[i].off-a;buf.push(data.slice(x,x+list[i].len));n+=list[i].len}
+  if(n>4194304){out.push(new Blob(buf));buf=[];n=0}
+ }
+ if(n)out.push(new Blob(buf));
+ return out;
+}
+async function mux(o){
  const {d,p,v,file}=S,n=o.size.length;
  const ord=[...o.pts].sort((a,b)=>a-b),base=ord[0],dts=ord.map(x=>x-base);
  let sh=0;for(let i=0;i<n;i++)sh=Math.max(sh,dts[i]-o.pts[i]);
@@ -273,16 +290,19 @@ function mux(o){
  // file layout: ftyp, mdat (video, then audio), moov
  const ftyp=box('ftyp',enc('isom'),w32(512),enc('isomiso2avc1mp41'));
  let at=ftyp.length+16;const parts=[...o.parts],vAt=at;at+=o.bytes;
- const aud=p.audio.map(a=>a.t.chunks.map(c=>{let s=0;for(let i=c.first;i<c.first+c.cnt;i++)s+=a.t.sz(i);
-  if(c.off+s>file.size)fail('fmt');
-  parts.push(file.slice(c.off,c.off+s));const r=at;at+=s;return r}));
+ const aud=[];
+ for(const a of p.audio){
+  const list=a.t.chunks.map(c=>{let len=0;for(let i=c.first;i<c.first+c.cnt;i++)len+=a.t.sz(i);return {off:c.off,len}});
+  aud.push(list.map(c=>{const r=at;at+=c.len;return r}));
+  parts.push(...await gather(list));
+ }
  const len=at-ftyp.length,mh=join([w32(1),enc('mdat'),w32(Math.floor(len/4294967296),len%4294967296)]);
  const colr=box('colr',enc('nclx'),w16(1,1,1),new Uint8Array(1));
  const ent=box('avc1',new Uint8Array(6),w16(1),new Uint8Array(16),w16(o.w,o.h),w32(0x480000,0x480000,0),w16(1),new Uint8Array(32),w16(24,65535),box('avcC',o.desc),colr,...(v.pasp?[v.pasp]:[]));
  const st=runs(dl),cr=runs(ct),keys=[];o.key.forEach((k,i)=>{if(k)keys.push(i+1)});
- const stbl=box('stbl',box('stsd',w32(0,1),ent),box('stts',w32(0,st.length/2,...st)),box('stss',w32(0,keys.length,...keys)),
-  ...(ct.some(x=>x)?[box('ctts',w32(0,cr.length/2,...cr))]:[]),
-  box('stsc',w32(0,1,1,n,1)),box('stsz',w32(0,0,n,...o.size)),stcoBox([vAt]));
+ const stbl=box('stbl',box('stsd',w32(0,1),ent),box('stts',w32(0,st.length/2),l32(st)),box('stss',w32(0,keys.length),l32(keys)),
+  ...(ct.some(x=>x)?[box('ctts',w32(0,cr.length/2),l32(cr))]:[]),
+  box('stsc',w32(0,1,1,n,1)),box('stsz',w32(0,0,n),l32(o.size)),stcoBox([vAt]));
  const vt=rebuild(d,v.b,k=>k.t==='tref'?null:k.t==='edts'&&el?box('edts',elst(d,el,sh-cut)):k.t==='mdia'?rebuild(d,k,m=>m.t==='minf'?rebuild(d,m,x=>x.t==='stbl'?stbl:undefined):undefined):undefined);
  const at2=p.audio.map((a,i)=>rebuild(d,a.b,k=>k.t==='tref'?null:k.t==='mdia'?rebuild(d,k,m=>m.t==='minf'?rebuild(d,m,x=>x.t==='stbl'?rebuild(d,x,y=>y.t==='stco'||y.t==='co64'?stcoBox(aud[i]):undefined):undefined):undefined):undefined));
  return new Blob([ftyp,mh,...parts,box('moov',p.mvhd,vt,...at2,...p.extra)],{type:'video/mp4'});
@@ -307,12 +327,13 @@ async function check(o,seen){
  const at=[];let p=0;for(const x of o.size){at.push(p);p+=x}
  const all=new Blob(o.parts),list=[];
  o.key.forEach((k,i)=>{if(k&&seen.has(o.pts[i]))list.push(i)});
+ const codec='avc1.'+[...o.desc.slice(1,4)].map(x=>x.toString(16).padStart(2,'0')).join(''); // what was really written
  const pick=[...new Set([0,.25,.5,.75,1].map(q=>list[Math.round(q*(list.length-1))]))].filter(i=>i!==undefined);
  for(const i of pick){
   let t=null,err=null;
   const d=new VideoDecoder({output:f=>{if(!t)t=thumb(f);f.close()},error:e=>{err=e}});
   try{
-   d.configure({codec:o.codec,codedWidth:o.w,codedHeight:o.h,description:o.desc});
+   d.configure({codec,codedWidth:o.w,codedHeight:o.h,description:o.desc});
    d.decode(new EncodedVideoChunk({type:'key',timestamp:0,data:await all.slice(at[i],at[i]+o.size[i]).arrayBuffer()}));
    await d.flush();
   }catch(e){err=err||e}
@@ -340,7 +361,7 @@ async function run(m){
  const v=S.v,w=v.w&~1,h=v.h&~1,cfg=await encoderConfig(w,h);
  const g=Grader(w,h,true);g.amount(m.amount);
  const tick=new Map();for(let i=0;i<v.n;i++)tick.set(us(i),v.cts[i]);
- const o={w,h,pts:[],size:[],key:[],parts:[],bytes:0,desc:null,codec:cfg.codec},seen=new Map();
+ const o={w,h,pts:[],size:[],key:[],parts:[],bytes:0,desc:null},seen=new Map();
  let err=null,buf=[],bl=0,shown=0,lastKey=-Infinity,said=0;
  const spill=()=>{if(bl){o.parts.push(new Blob(buf));buf=[];bl=0}};
  const enc=new VideoEncoder({error:e=>{err=err||e},output:(c,meta)=>{
@@ -382,7 +403,9 @@ async function run(m){
   if(err)throw err;
   // A clip that comes out with missing frames is worse than no clip.
   if(!o.desc||o.size.length!==shown||shown<v.n*.98||o.pts.some(x=>x===undefined))fail('lost');
-  spill();post({checking:true});await check(o,seen);post({done:mux(o)});
+  // free the video hardware for the check: phones have little of it
+  dec.close();enc.close();
+  spill();post({checking:true});await check(o,seen);post({done:await mux(o)});
  }finally{
   for(const c of [dec,enc])try{if(c&&c.state!=='closed')c.close()}catch(e){}
  }

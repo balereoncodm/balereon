@@ -112,7 +112,7 @@ const NOLOAD='المحوّل ما اشتغل. تأكد من النت، حدّث 
 
 // The converter runs only while a clip is being prepared, then it is closed so the
 // page keeps almost no memory (iOS reloads pages that use a lot in the background).
-const V='38';
+const V='39';
 // Started while the clip is being chosen, so it is ready by then.
 let warm=null,warmT=0;
 const cool=()=>{clearTimeout(warmT);if(warm){warm.terminate();warm=null}};
