@@ -34,7 +34,7 @@ let src=null,job=null,pick=0;
 
 // What the page shows: 'idle' (pick a clip), 'work' (converting) or 'done'.
 const TXT={idle:[$('ttl').textContent,$('sub').textContent],
- work:['نجهّز مقطعك','ثواني ويصير جاهز.'],done:['مقطعك جاهز','احفظه، ثم شاركه من الصور لتيك توك.'],
+ work:['نجهّز مقطعك','ما ينرفع لأي مكان، كله داخل جوالك.'],done:['مقطعك جاهز','احفظه، ثم شاركه من الصور لتيك توك.'],
  look:['شوف الألوان','اضغط الصورة وقارن، وإذا عجبتك طبّقها.'],color:['نلوّن مقطعك','خلّ الصفحة مفتوحة والشاشة شغالة لين يخلص.'],
  saved:['تم','الحين افتح الصور وشاركه لتيك توك.'],low:['مقطعك مو 60 فريم','']};
 const TICK='<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.8-5"/></svg>';
@@ -103,7 +103,8 @@ function analyse(d,moov){
 }
 
 const size=b=>b>=1073741824?(b/1073741824).toFixed(2)+' GB':(b/1048576).toFixed(b<10485760?1:0)+' MB';
-const prog=v=>{$('prog').classList.toggle('hidden',v<0);if(v>=0){const p=Math.round(v*100);$('progF').style.width=p+'%';document.documentElement.style.setProperty('--p',v);$('progT').textContent=p+'%'}};
+const busy=t=>{$('prog').classList.remove('hidden');$('prog').classList.add('busy');$('progT').textContent='';$('progD').textContent=t}; // working, but nothing to count yet
+const prog=v=>{$('prog').classList.remove('busy');$('prog').classList.toggle('hidden',v<0);if(v<0)$('progD').textContent='';if(v>=0){const p=Math.round(v*100);$('progF').style.width=p+'%';document.documentElement.style.setProperty('--p',v);$('progT').textContent=p+'%'}};
 const fmt=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const ERR={cut:'المقطع ناقص، ما اكتمل تحميله أو نسخه. نزّله أو صدّره من جديد واختره هنا.',novideo:'ما لقيت فيديو داخل هذا الملف.',bad:'الملف تالف أو ليس فيديو MP4/MOV.'};
 
@@ -111,14 +112,24 @@ const NOLOAD='المحوّل ما اشتغل. تأكد من النت، حدّث 
 
 // The converter runs only while a clip is being prepared, then it is closed so the
 // page keeps almost no memory (iOS reloads pages that use a lot in the background).
-const V='37';
+const V='38';
+// Started while the clip is being chosen, so it is ready by then.
+let warm=null,warmT=0;
+const cool=()=>{clearTimeout(warmT);if(warm){warm.terminate();warm=null}};
+function heat(){
+ if(warm)return;
+ const w=warm=new Worker('conv/worker.js?v='+V);w.onmessage=({data:r})=>{if(r.ready)w.up=true;else if(warm===w)cool()};
+ w.onerror=()=>{if(warm===w)cool()};warmT=setTimeout(cool,180000);
+}
 let wk=null;
 const stopWorker=()=>{if(wk){wk.terminate();wk=null}};
 const outName=f=>f.name.replace(/\.[^.]+$/,'')+'_60fps.mp4';
 function convert(file,name,onprog){
- stopWorker();const w=wk=new Worker('conv/worker.js?v='+V);
+ stopWorker();const w=wk=warm||new Worker('conv/worker.js?v='+V);clearTimeout(warmT);warm=null;
+ if(w.up)onprog(0);
  return new Promise((ok,no)=>{
   w.onmessage=({data:r})=>{
+   if(r.ready){onprog(0);return}
    if(r.progress!==undefined){onprog(r.progress);return}
    if(wk===w)stopWorker();
    r.error?no(new Error(r.error==='load'?'load':'convert')):ok(new File([r.blob],name,{type:'video/mp4'}));
@@ -168,16 +179,19 @@ $('fxOn').addEventListener('change',e=>{
  if(!src||!plain){e.target.checked=false;return}
  if(!e.target.checked){fxOff();return}
  if(!FX_OK){fxFail('support');return}
- stopFx();job=null;show('look');$('go').disabled=true;msg('أجهّز المعاينة…','ok');
+ stopFx();job=null;show('look');$('go').disabled=true;busy('نجهّز المعاينة…');msg('أجهّز المعاينة…','ok');
  const me=src,w=new Worker('color/worker.js?v='+V);
- fx={w,before:null,after:null,rot:0,side:true,running:false,idle:0};const my=fx;
+ fx={w,before:null,after:null,rot:0,side:true,running:false,idle:0,t0:0};const my=fx;
  w.onerror=()=>{if(fx===my)fxFail('other')};
  w.onmessage=async({data:r})=>{
   if(fx!==my)return;
   my.idle=0;
   if(r.error){fxFail(r.error);return}
-  if(r.open){my.before=r.before;my.after=r.after;my.rot=r.rot;paint();$('go').disabled=false;msg('المعاينة جاهزة.','ok');return}
-  if(r.progress!==undefined){prog(r.progress*.97);return}
+  if(r.open){my.before=r.before;my.after=r.after;my.rot=r.rot;paint();prog(-1);$('go').disabled=false;msg('المعاينة جاهزة.','ok');return}
+  if(r.progress!==undefined){
+   prog(r.progress*.97);const t=(Date.now()-my.t0)/1000,left=t*(r.of/r.n-1);
+   $('progD').textContent='لوّنّا '+r.n+' من '+r.of+' فريم'+(t>3?' · باقي '+(left<60?many(Math.max(1,Math.round(left)),['ثانية','ثانيتين','ثواني']):Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')+' دقيقة')+' تقريباً':'');return}
+  if(r.checking){$('progD').textContent='نتأكد إن الألوان طلعت صح…';return}
   if(!r.done)return;
   w.terminate();my.w=null; // frees the memory before the last step
   try{
@@ -191,11 +205,12 @@ $('fxOn').addEventListener('change',e=>{
 $('view').addEventListener('click',()=>{if(fx){fx.side=!fx.side;paint()}});
 function applyFx(){
  if(!fx.after||fx.running)return;
- fx.running=true;show('color');$('go').disabled=true;prog(0);msg('ألوّن المقطع…','ok');fx.idle=0;awake();
+ fx.running=true;show('color');$('go').disabled=true;msg('ألوّن المقطع…','ok');busy('نشغّل التلوين…');fx.idle=0;fx.t0=Date.now();awake();
  fx.w.postMessage({run:{amount:1}});
 }
 
-$('file').addEventListener('click',e=>{e.target.value=''});
+$('file').addEventListener('click',e=>{e.target.value='';heat()});
+$('file').addEventListener('cancel',cool);
 $('file').addEventListener('change',async e=>{
  const f=e.target.files[0];
  // Leave no file in the field: Safari saves it with the tab, and when Safari is closed and
@@ -203,7 +218,7 @@ $('file').addEventListener('change',async e=>{
  e.target.value='';
  const mine=++pick; // a newer choice cancels this one
  stopFx();stopWorker();job=plain=src=null;$('fxOn').checked=false;$('view').classList.add('hidden');show('idle');prog(-1);
- if(!f)return;
+ if(!f){cool();return}
  $('fName').textContent=f.name;$('fSize').textContent='\u2066'+size(f.size)+'\u2069';msg('أقرأ المقطع…','ok');
  let info,moov,hd;
  try{
@@ -221,10 +236,11 @@ $('file').addEventListener('change',async e=>{
  $('sOut').textContent=info.sec?fmt(info.sec*2):'–';
  show('work');
  $('go').disabled=true;
- msg('أجهّز المقطع…','ok');prog(0);
+ msg('أجهّز المقطع…','ok');busy('نشغّل المحوّل…');
  const me=src;
  try{
-  const out=await convert(f,outName(f),p=>{if(src===me)prog(p)});
+  const mb=f.size/1048576,out=await convert(f,outName(f),p=>{if(src!==me)return;prog(p);
+   $('progD').textContent='نقرأ المقطع: '+(mb<10?(p*mb).toFixed(1):Math.round(p*mb))+' من '+(mb<10?mb.toFixed(1):Math.round(mb))+' ميجا'});
   if(src!==me)return;
   job=plain=out;prog(-1);$('go').disabled=false;
   if(ready())stats(true);

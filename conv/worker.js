@@ -13,11 +13,7 @@ var Module = {
   },
   onPkt: function (idx, src, size) { (job.pkts[idx] = job.pkts[idx] || []).push(src, size); },
   onTrailer: function () { job.trailer = true; },
-  onProgress: function (p) {
-    var now = Date.now();
-    if (now - job.last > 150) { job.last = now; postMessage({ progress: Math.max(0, Math.min(1, p)) }); }
-  },
-  onRuntimeInitialized: function () { ready = true; if (pending) { var m = pending; pending = null; go(m); } }
+  onRuntimeInitialized: function () { ready = true; postMessage({ ready: true }); if (pending) { var m = pending; pending = null; go(m); } }
 };
 var VER = (self.location.search.match(/v=(\w+)/) || [])[1] || '0';
 Module.locateFile = function (p) { return p + '?v=' + VER; };
@@ -26,6 +22,27 @@ importScripts('remux.js?v=' + VER);
 
 onmessage = function (e) { if (ready) go(e.data); else pending = e.data; };
 
+// Reads the clip in large blocks: thousands of small reads are slow on phones. The bytes handed
+// to FFmpeg are the same. What has been read so far is the real progress, from the first byte.
+var BLOCK = 1048576;
+function reader(file) {
+  var fr = new FileReaderSync(), at = 0, blk = new Uint8Array(0), sum = 0;
+  return function (stream, buf, off, len, pos) {
+    if (pos >= file.size) return 0;
+    var n = Math.min(len, file.size - pos);
+    if (pos < at || pos + n > at + blk.length) {
+      blk = new Uint8Array(0);
+      blk = new Uint8Array(fr.readAsArrayBuffer(file.slice(pos, pos + Math.max(BLOCK, n)))); at = pos;
+      n = Math.min(n, blk.length);
+    }
+    buf.set(blk.subarray(pos - at, pos - at + n), off);
+    sum += n;
+    var now = Date.now();
+    if (now - job.last > 60) { job.last = now; postMessage({ progress: Math.min(0.99, sum / file.size) }); }
+    return n;
+  };
+}
+
 function go(msg) {
   var file = msg.file;
   job = { writes: [], pkts: [], trailer: false, last: 0 };
@@ -33,6 +50,8 @@ function go(msg) {
     try { FS.unmount('/in'); } catch (x) {}
     try { FS.mkdir('/in'); } catch (x) {}
     FS.mount(Module.WORKERFS, { files: [file] }, '/in');
+    var node = FS.lookupPath('/in/' + file.name).node;
+    node.stream_ops = Object.assign({}, node.stream_ops, { read: reader(file) });
     var rc = Module.ccall('run', 'number', ['string', 'string'], ['/in/' + file.name, 'out.mp4']);
     FS.unmount('/in');
     if (rc !== 0) throw new Error('ffmpeg ' + rc);

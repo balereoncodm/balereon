@@ -9,7 +9,7 @@
 <meta name="color-scheme" content="dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self' https://balereon-counter.balereon.workers.dev; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<link rel="stylesheet" href="fonts/fonts.css?v=37">
+<link rel="stylesheet" href="fonts/fonts.css?v=38">
 <style>
 :root{color-scheme:dark;--ink:#f4f6fa;--mute:#98a3b7;--soft:#8490a5;--acc:#3d86ff;--ice:#7fb0ff;--ok:#5fe0ae;--warn:#ffc65c;--err:#ff8585;--num:Sora,system-ui,sans-serif;--p:0}
 *{box-sizing:border-box;min-width:0}
@@ -61,6 +61,8 @@ h1{margin:0;font-size:clamp(32px,9.6vw,38px);font-weight:600;line-height:1.28}
 .prog{display:flex;align-items:center;gap:12px;margin-bottom:16px}
 .track{flex:1;height:5px;border-radius:9px;background:#1a2130;overflow:hidden}
 .fill{height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#cfe2ff,#3d86ff);transition:width .2s}
+.pd{margin:-6px 0 16px;font-size:14px;color:var(--mute)}.pd:empty{display:none}
+.busy .fill{width:35%!important;transition:none;animation:slide 1.2s ease-in-out infinite}@keyframes slide{from{transform:translateX(110%)}to{transform:translateX(-300%)}}
 .prog em{min-width:40px;font:600 13px/1 var(--num);font-style:normal;color:var(--mute);direction:ltr;text-align:left}
 .warnbox{display:flex;gap:10px;margin-bottom:16px;font-size:14.5px;line-height:1.65;color:#cdd6e6}
 .warnbox svg{margin-top:2px;color:var(--warn)}
@@ -159,6 +161,7 @@ dialog .go{margin-top:22px}
     <button class="view hidden" id="view" type="button" aria-label="قارن قبل وبعد"><canvas id="cv"></canvas><span id="vTag">بعد</span></button>
    </div>
    <div class="prog hidden" id="prog"><div class="track"><div class="fill" id="progF"></div></div><em id="progT">0%</em></div>
+   <p class="pd" id="progD"></p>
    <p class="warnbox hidden" id="noShare"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.8 20h18.4zM12 10v4.5M12 17.3v.1"/></svg><span>بعد الحفظ، <b>شاركه من الصور لتيك توك</b>. لا ترفعه من داخل تيك توك لأنه يحط عليه ساوند ويخربه.</span></p>
    <button class="go" id="go" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg><span id="goT">احفظ المقطع</span></button>
   </div>
@@ -179,7 +182,7 @@ dialog .go{margin-top:22px}
  </div>
 </section>
 </main>
-<footer>© <b>Balereon</b> · <bdi dir="ltr">v37</bdi></footer>
+<footer>© <b>Balereon</b> · <bdi dir="ltr">v38</bdi></footer>
 
 <dialog id="req" aria-labelledby="reqT">
  <h2 id="reqT">قبل ما تبدأ</h2>
@@ -204,6 +207,6 @@ dialog .go{margin-top:22px}
  <button class="go" id="howOk" type="button">تمام، افتح القائمة</button>
 </dialog>
 
-<script src="app.js?v=37"></script>
+<script src="app.js?v=38"></script>
 </body>
 </html>

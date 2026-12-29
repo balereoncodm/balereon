@@ -349,7 +349,7 @@ async function run(m){
   const a=new Uint8Array(c.byteLength);c.copyTo(a);buf.push(a);bl+=a.length;o.bytes+=a.length;
   o.pts.push(tick.get(c.timestamp));o.size.push(a.length);o.key.push(c.type==='key');
   if(bl>4194304)spill();
-  const t=Date.now();if(t-said>150){said=t;post({progress:Math.min(.99,o.size.length/v.n)})}
+  const t=Date.now();if(t-said>150){said=t;post({progress:Math.min(.99,o.size.length/v.n),n:o.size.length,of:v.n})}
  }});
  enc.configure(cfg);
  let dec=null;
@@ -382,7 +382,7 @@ async function run(m){
   if(err)throw err;
   // A clip that comes out with missing frames is worse than no clip.
   if(!o.desc||o.size.length!==shown||shown<v.n*.98||o.pts.some(x=>x===undefined))fail('lost');
-  spill();await check(o,seen);post({done:mux(o)});
+  spill();post({checking:true});await check(o,seen);post({done:mux(o)});
  }finally{
   for(const c of [dec,enc])try{if(c&&c.state!=='closed')c.close()}catch(e){}
  }
