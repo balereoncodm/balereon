@@ -288,6 +288,41 @@ function mux(o){
  return new Blob([ftyp,mh,...parts,box('moov',p.mvhd,vt,...at2,...p.extra)],{type:'video/mp4'});
 }
 
+/* ---------- checking the result ---------- */
+// Browsers differ in how they treat video frames. So the finished picture is opened again and
+// compared with the source: the look changes light and detail, but never where things are.
+let tc=null;
+function thumb(f){
+ tc=tc||new OffscreenCanvas(96,96).getContext('2d',{willReadFrequently:true});
+ tc.drawImage(f,0,0,96,96);const p=tc.getImageData(0,0,96,96).data,n=9216,y=new Float32Array(n),c=new Float32Array(n*2);
+ for(let i=0;i<n;i++){const r=p[i*4],g=p[i*4+1],b=p[i*4+2];y[i]=.2126*r+.7152*g+.0722*b;c[i]=r-g;c[n+i]=b-g}
+ return {y,c};
+}
+function like(a,b){ // correlation, and how much there is to compare
+ let ma=0,mb=0,n=a.length;for(let i=0;i<n;i++){ma+=a[i];mb+=b[i]}ma/=n;mb/=n;
+ let ab=0,aa=0,bb=0;for(let i=0;i<n;i++){const x=a[i]-ma,y=b[i]-mb;ab+=x*y;aa+=x*x;bb+=y*y}
+ return {r:ab/Math.sqrt(aa*bb||1),sd:Math.sqrt(aa/n)};
+}
+async function check(o,seen){
+ const at=[];let p=0;for(const x of o.size){at.push(p);p+=x}
+ const all=new Blob(o.parts),list=[];
+ o.key.forEach((k,i)=>{if(k&&seen.has(o.pts[i]))list.push(i)});
+ const pick=[...new Set([0,.25,.5,.75,1].map(q=>list[Math.round(q*(list.length-1))]))].filter(i=>i!==undefined);
+ for(const i of pick){
+  let t=null,err=null;
+  const d=new VideoDecoder({output:f=>{if(!t)t=thumb(f);f.close()},error:e=>{err=e}});
+  try{
+   d.configure({codec:o.codec,codedWidth:o.w,codedHeight:o.h,description:o.desc});
+   d.decode(new EncodedVideoChunk({type:'key',timestamp:0,data:await all.slice(at[i],at[i]+o.size[i]).arrayBuffer()}));
+   await d.flush();
+  }catch(e){err=err||e}
+  if(d.state!=='closed')d.close();
+  if(!t)throw err||new Error('bad');
+  const s=seen.get(o.pts[i]),y=like(s.y,t.y),c=like(s.c,t.c);
+  if(y.sd>8&&y.r<.85||c.sd>8&&c.r<.75)fail('bad');
+ }
+}
+
 /* ---------- the full run ---------- */
 async function encoderConfig(w,h){
  const v=S.v,fps=Math.max(1,v.fps),mb=Math.ceil(w/16)*Math.ceil(h/16);
@@ -305,7 +340,7 @@ async function run(m){
  const v=S.v,w=v.w&~1,h=v.h&~1,cfg=await encoderConfig(w,h);
  const g=Grader(w,h,true);g.amount(m.amount);
  const tick=new Map();for(let i=0;i<v.n;i++)tick.set(us(i),v.cts[i]);
- const o={w,h,pts:[],size:[],key:[],parts:[],bytes:0,desc:null};
+ const o={w,h,pts:[],size:[],key:[],parts:[],bytes:0,desc:null,codec:cfg.codec},seen=new Map();
  let err=null,buf=[],bl=0,shown=0,lastKey=-Infinity,said=0;
  const spill=()=>{if(bl){o.parts.push(new Blob(buf));buf=[];bl=0}};
  const enc=new VideoEncoder({error:e=>{err=err||e},output:(c,meta)=>{
@@ -325,7 +360,7 @@ async function run(m){
     const nv=g.draw(f);shown++;
     const x=new VideoFrame(nv,{format:'NV12',codedWidth:w,codedHeight:h,timestamp:f.timestamp,...(f.duration?{duration:f.duration}:{}),
      colorSpace:{primaries:'bt709',transfer:'bt709',matrix:'bt709',fullRange:false}});
-    const k=f.timestamp-lastKey>=1e6;if(k)lastKey=f.timestamp;
+    const k=f.timestamp-lastKey>=1e6;if(k){lastKey=f.timestamp;seen.set(tick.get(f.timestamp),thumb(f))}
     try{enc.encode(x,{keyFrame:k})}finally{x.close()}
    }catch(e){err=err||e}finally{f.close()}
   },e=>{err=err||e});
@@ -347,7 +382,7 @@ async function run(m){
   if(err)throw err;
   // A clip that comes out with missing frames is worse than no clip.
   if(!o.desc||o.size.length!==shown||shown<v.n*.98||o.pts.some(x=>x===undefined))fail('lost');
-  spill();post({done:mux(o)});
+  spill();await check(o,seen);post({done:mux(o)});
  }finally{
   for(const c of [dec,enc])try{if(c&&c.state!=='closed')c.close()}catch(e){}
  }
@@ -359,6 +394,6 @@ onmessage=({data:m})=>{
   try{
    if(m.open)await open(m.open);
    else if(m.run)await run(m.run);
-  }catch(e){post({error:['fmt','codec','hdr','support','memory','lost'].includes(e.message)?e.message:'other',detail:String(e)})}
+  }catch(e){post({error:['fmt','codec','hdr','support','memory','lost','bad'].includes(e.message)?e.message:'other',detail:String(e)})}
  });
 };

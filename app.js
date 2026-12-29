@@ -111,7 +111,7 @@ const NOLOAD='المحوّل ما اشتغل. تأكد من النت، حدّث 
 
 // The converter runs only while a clip is being prepared, then it is closed so the
 // page keeps almost no memory (iOS reloads pages that use a lot in the background).
-const V='36';
+const V='37';
 let wk=null;
 const stopWorker=()=>{if(wk){wk.terminate();wk=null}};
 const outName=f=>f.name.replace(/\.[^.]+$/,'')+'_60fps.mp4';
@@ -133,6 +133,7 @@ const FX_ERR={hdr:'مقطعك HDR، والألوان تشتغل على المق�
  support:'جهازك ما يدعم الألوان. تحتاج iOS 17 أو أحدث. احفظ المقطع بدونها.',
  codec:'جهازك ما يقدر يقرأ ترميز هذا المقطع عشان يلوّنه. احفظه بدونها.',
  fmt:'الألوان ما تدعم هذا النوع من الملفات. احفظ المقطع بدونها.',
+ bad:'الألوان ما طلعت صح على جهازك، فما حفظناها. احفظ المقطع بدون ألوان.',
  other:'ما اكتمل التلوين. قفل التطبيقات الثانية وجرّب مرة ثانية، أو احفظ المقطع بدون ألوان.'};
 const FX_OK=typeof VideoDecoder==='function'&&typeof VideoEncoder==='function'&&typeof OffscreenCanvas==='function';
 let fx=null,plain=null,lock=null; // fx: {w,before,after,rot,side,running}; plain: the clip without colours
