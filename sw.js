@@ -1,6 +1,6 @@
 // Keeps a copy of the site on the device, so it opens at once even when the connection
 // is stuck (e.g. Safari reloading the page after coming back from the background).
-const V='35',NAME='balereon-'+V;
+const V='36',NAME='balereon-'+V;
 const FILES=['./','app.js?v='+V,'conv/worker.js?v='+V,'conv/remux.js?v='+V,'color/worker.js?v='+V,'conv/remux.wasm?v='+V,'fonts/fonts.css?v='+V,
  'fonts/ReadexPro-arabic.woff2','fonts/ReadexPro-latin.woff2','fonts/Sora-latin-29535c.woff2'];
 self.addEventListener('install',e=>{

@@ -111,7 +111,7 @@ const NOLOAD='المحوّل ما اشتغل. تأكد من النت، حدّث 
 
 // The converter runs only while a clip is being prepared, then it is closed so the
 // page keeps almost no memory (iOS reloads pages that use a lot in the background).
-const V='35';
+const V='36';
 let wk=null;
 const stopWorker=()=>{if(wk){wk.terminate();wk=null}};
 const outName=f=>f.name.replace(/\.[^.]+$/,'')+'_60fps.mp4';

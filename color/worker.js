@@ -157,7 +157,7 @@ function Grader(w,h,out){
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
  const pw=Math.ceil(w/4),ph=h*3/2;
- const pack=out?{pr:prog(PACK),mid:tex(w,h),end:tex(pw,ph),buf:new Uint8Array(pw*4*ph)}:null;
+ const pack=out?{pr:prog(PACK),mid:tex(w,h),end:tex(pw,ph),buf:new Uint8Array(pw*4*ph),tight:pw*4===w?null:new Uint8Array(w*ph)}:null;
  if(pack){gl.useProgram(pack.pr);gl.uniform2f(gl.getUniformLocation(pack.pr,'sz'),w,h)}
  const inp=tex();let two=null,first=true;
  const sw=Math.max(8,Math.round(w/8)),sh=Math.max(8,Math.round(h/8)),A=tex(sw,sh),B=tex(sw,sh);
@@ -185,7 +185,11 @@ function Grader(w,h,out){
     gl.drawArrays(gl.TRIANGLES,0,3);gl.readPixels(0,0,pw,ph,gl.RGBA,gl.UNSIGNED_BYTE,pack.buf);
    }
    if(gl.isContextLost())fail('memory');
-   return pack&&pack.buf;
+   if(!pack||!pack.tight)return pack&&pack.buf;
+   // Rows must follow each other with no padding: Safari ignores the "layout" that describes it,
+   // and every row of the picture ends up shifted.
+   for(let r=0;r<ph;r++)pack.tight.set(pack.buf.subarray(r*pw*4,r*pw*4+w),r*w);
+   return pack.tight;
   }};
 }
 
@@ -299,7 +303,7 @@ async function encoderConfig(w,h){
 }
 async function run(m){
  const v=S.v,w=v.w&~1,h=v.h&~1,cfg=await encoderConfig(w,h);
- const g=Grader(w,h,true),stride=Math.ceil(w/4)*4;g.amount(m.amount);
+ const g=Grader(w,h,true);g.amount(m.amount);
  const tick=new Map();for(let i=0;i<v.n;i++)tick.set(us(i),v.cts[i]);
  const o={w,h,pts:[],size:[],key:[],parts:[],bytes:0,desc:null};
  let err=null,buf=[],bl=0,shown=0,lastKey=-Infinity,said=0;
@@ -320,7 +324,7 @@ async function run(m){
     if(err||!tick.has(f.timestamp))return;
     const nv=g.draw(f);shown++;
     const x=new VideoFrame(nv,{format:'NV12',codedWidth:w,codedHeight:h,timestamp:f.timestamp,...(f.duration?{duration:f.duration}:{}),
-     layout:[{offset:0,stride},{offset:stride*h,stride}],colorSpace:{primaries:'bt709',transfer:'bt709',matrix:'bt709',fullRange:false}});
+     colorSpace:{primaries:'bt709',transfer:'bt709',matrix:'bt709',fullRange:false}});
     const k=f.timestamp-lastKey>=1e6;if(k)lastKey=f.timestamp;
     try{enc.encode(x,{keyFrame:k})}finally{x.close()}
    }catch(e){err=err||e}finally{f.close()}
